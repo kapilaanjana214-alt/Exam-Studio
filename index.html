@@ -1,0 +1,2080 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini Exam Studio — Bilingual Mock Test & Analytics</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Devanagari"', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            studio: {
+              bg: '#090d1a',
+              card: '#11182c',
+              card2: '#17213b',
+              border: '#253257',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #090d1a;
+      color: #e2e8f0;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    .radio-card input:checked + .radio-surface {
+      border-color: #818cf8;
+      background: rgba(99, 102, 241, 0.16);
+      box-shadow: 0 0 0 1px #818cf8;
+    }
+    .scroll-thin::-webkit-scrollbar { width: 5px; height: 5px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-studio-bg text-slate-100 pb-24">
+  <!-- Sticky Top Header: Timer Pill + Start/Pause + Instant Bilingual Toggle -->
+  <header class="sticky top-0 z-40 bg-studio-bg/95 backdrop-blur border-b border-studio-border">
+    <div class="max-w-4xl mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-sky-500 to-emerald-400 flex items-center justify-center font-extrabold text-slate-950 shrink-0 shadow">
+          G
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 id="appTitle" class="font-bold text-sm sm:text-base truncate">Gemini Exam Studio</h1>
+            <span id="verifiedHeaderBadge" class="hidden sm:inline-flex text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0"></span>
+          </div>
+          <p id="headerSubtitle" class="text-[11px] text-slate-400 truncate"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div id="timerPill" class="px-2.5 py-1.5 rounded-xl bg-studio-card border border-studio-border text-xs font-mono font-bold text-amber-300">
+          20:00
+        </div>
+        <button id="timerToggleBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-xs font-bold text-amber-200 transition active:scale-95" aria-label="Toggle Timer">
+          ⏸
+        </button>
+        <button id="langToggleBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-400/50 text-xs font-bold text-indigo-100 transition active:scale-95">
+          हिं / EN
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-3.5 pt-4 space-y-4">
+    <!-- Toast Notification Banner (No alert/confirm) -->
+    <div id="toastBanner" class="hidden rounded-xl px-3.5 py-2.5 text-xs sm:text-sm border flex items-center justify-between gap-3">
+      <span id="toastText"></span>
+      <button id="toastClose" type="button" class="text-slate-300 hover:text-white px-1 font-bold">✕</button>
+    </div>
+
+    <!-- VIEW 1: SETUP SCREEN -->
+    <section id="viewSetup" class="space-y-4">
+      <div class="rounded-2xl bg-studio-card border border-studio-border p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="heroTag" class="text-[11px] font-semibold text-indigo-300 bg-indigo-500/15 border border-indigo-400/30 px-2.5 py-1 rounded-full"></span>
+          <span id="scoringFormulaBadge" class="text-[11px] font-medium text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-full"></span>
+        </div>
+        <div>
+          <h2 id="setupHeading" class="text-lg sm:text-xl font-bold text-white"></h2>
+          <p id="setupSubheading" class="text-xs sm:text-sm text-slate-300 mt-1"></p>
+        </div>
+
+        <!-- Current Affairs Date-Window Analyzer (Anchored to Dec 21, 2026) -->
+        <div id="dateAnalyzerCard" class="rounded-xl bg-sky-950/35 border border-sky-500/30 p-3.5 text-xs space-y-1.5"></div>
+      </div>
+
+      <!-- Setup Form Card -->
+      <div class="rounded-2xl bg-studio-card border border-studio-border p-4 sm:p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div>
+            <label id="lblExam" class="block text-xs font-medium text-slate-300 mb-1.5"></label>
+            <select id="examSelect" class="w-full rounded-xl bg-studio-bg border border-studio-border px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-400">
+              <option value="RRB NTPC Graduate">RRB NTPC Graduate</option>
+              <option value="RRB NTPC Undergraduate">RRB NTPC Undergraduate</option>
+              <option value="SSC CGL">SSC CGL</option>
+              <option value="SSC CHSL">SSC CHSL</option>
+              <option value="SSC MTS">SSC MTS</option>
+              <option value="SSC GD">SSC GD</option>
+              <option value="SSC CPO">SSC CPO</option>
+            </select>
+          </div>
+
+          <div>
+            <label id="lblStage" class="block text-xs font-medium text-slate-300 mb-1.5"></label>
+            <select id="stageSelect" class="w-full rounded-xl bg-studio-bg border border-studio-border px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-400"></select>
+          </div>
+
+          <div>
+            <label id="lblMode" class="block text-xs font-medium text-slate-300 mb-1.5"></label>
+            <select id="modeSelect" class="w-full rounded-xl bg-studio-bg border border-studio-border px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-400">
+              <option value="pyq">PYQ</option>
+              <option value="upcoming2026">Upcoming 2026</option>
+            </select>
+          </div>
+
+          <div>
+            <label id="lblCount" class="block text-xs font-medium text-slate-300 mb-1.5"></label>
+            <select id="countSelect" class="w-full rounded-xl bg-studio-bg border border-studio-border px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-400">
+              <option value="10">10</option>
+              <option value="15">15</option>
+              <option value="20" selected>20</option>
+              <option value="25">25</option>
+              <option value="30">30</option>
+              <option value="40">40</option>
+              <option value="50">50</option>
+            </select>
+          </div>
+
+          <div>
+            <label id="lblTimer" class="block text-xs font-medium text-slate-300 mb-1.5"></label>
+            <select id="timerSelect" class="w-full rounded-xl bg-studio-bg border border-studio-border px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-400">
+              <option value="10">10 min</option>
+              <option value="15">15 min</option>
+              <option value="20" selected>20 min</option>
+              <option value="30">30 min</option>
+              <option value="45">45 min</option>
+              <option value="60">60 min</option>
+              <option value="90">90 min</option>
+            </select>
+          </div>
+
+          <div>
+            <label id="lblExamDate" class="block text-xs font-medium text-slate-300 mb-1.5"></label>
+            <input id="examDateInput" type="date" value="2026-12-23" class="w-full rounded-xl bg-studio-bg border border-studio-border px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-400" />
+          </div>
+        </div>
+
+        <!-- Topic Multi-Select Chips -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label id="lblTopics" class="text-xs font-medium text-slate-300"></label>
+            <span id="selectedTopicsCount" class="text-[11px] text-indigo-300 font-medium"></span>
+          </div>
+          <div id="topicChipsContainer" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Primary Action Buttons -->
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+          <button id="startNewTestBtn" type="button" class="flex-1 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] font-bold text-sm text-white shadow-lg shadow-indigo-950/50 transition"></button>
+          <button id="remedialSetupBtn" type="button" class="py-3 px-4 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 font-semibold text-sm text-rose-200 transition"></button>
+          <button id="resumeTestBtn" type="button" class="py-3 px-4 rounded-xl bg-studio-card2 hover:bg-slate-700 border border-studio-border font-semibold text-sm text-slate-100 transition"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: MOCK TEST SCREEN -->
+    <section id="viewTest" class="hidden space-y-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-studio-card border border-studio-border px-3.5 py-2.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span id="badgeExam" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-200 border border-indigo-400/30"></span>
+          <span id="badgeStageMode" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 border border-slate-700"></span>
+          <span id="badgeScoring" class="text-[11px] px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"></span>
+        </div>
+        <div id="progressText" class="text-xs font-semibold text-slate-200"></div>
+      </div>
+
+      <!-- Compact Question Navigator Grid -->
+      <div class="rounded-2xl bg-studio-card border border-studio-border p-3 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="navTitleLabel" class="text-xs font-semibold text-slate-200"></span>
+          <div id="navLegend" class="flex flex-wrap items-center gap-2 text-[10px] text-slate-300"></div>
+        </div>
+        <div id="miniNavGrid" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5 max-h-40 overflow-y-auto scroll-thin pr-1"></div>
+      </div>
+
+      <!-- Active Question Card -->
+      <article class="rounded-2xl bg-studio-card border border-studio-border p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="qNumberBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-800 text-white"></span>
+            <span id="qTopicBadge" class="text-xs text-indigo-200 bg-indigo-950/80 border border-indigo-500/30 px-2.5 py-1 rounded-lg"></span>
+            <span id="qTimeLiveBadge" class="text-[11px] font-mono text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-lg">0s</span>
+          </div>
+          <span id="qVerifiedBadge" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"></span>
+        </div>
+
+        <div class="space-y-1.5">
+          <h2 id="qTextMain" class="text-base sm:text-lg font-semibold leading-relaxed text-white"></h2>
+          <p id="qSourceLine" class="text-xs text-sky-300/90"></p>
+        </div>
+
+        <!-- Strict Single-Choice Radio Options -->
+        <div id="optionsContainer" class="space-y-2.5"></div>
+
+        <!-- Post-Submit Inline Explanation -->
+        <div id="inlineExplanation" class="hidden rounded-xl p-3.5 border text-xs sm:text-sm space-y-1.5"></div>
+
+        <!-- Controls -->
+        <div class="pt-3 border-t border-studio-border flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button id="prevBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-studio-card2 hover:bg-slate-700 border border-studio-border text-xs sm:text-sm font-medium transition"></button>
+            <button id="nextBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-studio-card2 hover:bg-slate-700 border border-studio-border text-xs sm:text-sm font-medium transition"></button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="reviewBtn" type="button" class="px-3 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs sm:text-sm font-medium transition"></button>
+            <button id="clearBtn" type="button" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-medium transition"></button>
+            <button id="submitBtn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow transition"></button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- VIEW 3: REVIEW SCREEN (Testbook-Style) -->
+    <section id="viewReview" class="hidden space-y-4">
+      <div class="rounded-2xl bg-studio-card border border-studio-border p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id="reviewTitle" class="text-base sm:text-lg font-bold text-white"></h2>
+            <p id="reviewSubtitle" class="text-xs text-slate-400"></p>
+          </div>
+          <div id="reviewFilterBar" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <div class="rounded-xl bg-studio-bg border border-studio-border p-3">
+            <div id="lblNet" class="text-[11px] text-slate-400"></div>
+            <div id="metricNet" class="text-xl font-bold text-indigo-300 mt-0.5">0.00</div>
+          </div>
+          <div class="rounded-xl bg-studio-bg border border-studio-border p-3">
+            <div id="lblRight" class="text-[11px] text-slate-400"></div>
+            <div id="metricRight" class="text-xl font-bold text-emerald-400 mt-0.5">0</div>
+          </div>
+          <div class="rounded-xl bg-studio-bg border border-studio-border p-3">
+            <div id="lblWrong" class="text-[11px] text-slate-400"></div>
+            <div id="metricWrong" class="text-xl font-bold text-rose-400 mt-0.5">0</div>
+          </div>
+          <div class="rounded-xl bg-studio-bg border border-studio-border p-3">
+            <div id="lblSkipped" class="text-[11px] text-slate-400"></div>
+            <div id="metricLeft" class="text-xl font-bold text-slate-300 mt-0.5">0</div>
+          </div>
+          <div class="rounded-xl bg-studio-bg border border-studio-border p-3 col-span-2 sm:col-span-1">
+            <div id="lblPenalty" class="text-[11px] text-slate-400"></div>
+            <div id="metricPenalty" class="text-xl font-bold text-amber-300 mt-0.5">0.00</div>
+          </div>
+        </div>
+
+        <div id="reviewTimeStrip" class="rounded-xl bg-studio-bg border border-studio-border p-3 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2"></div>
+        <div id="reviewList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: CUMULATIVE ANALYTICS & BACKUP -->
+    <section id="viewAnalytics" class="hidden space-y-4">
+      <div class="rounded-2xl bg-gradient-to-br from-indigo-950/90 via-studio-card to-slate-900 border border-studio-border p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id="analyticsTitle" class="text-base sm:text-lg font-bold text-white"></h2>
+            <p id="analyticsSubtitle" class="text-xs text-slate-300"></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="remedialAnalyticsBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 text-xs font-semibold transition"></button>
+            <button id="sampleHistoryBtn" type="button" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-500/30 text-xs font-semibold transition"></button>
+            <button id="exportBackupBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/30 text-xs font-semibold transition"></button>
+            <label class="px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 text-xs font-semibold transition cursor-pointer">
+              <span id="importBackupLabel"></span>
+              <input id="importBackupInput" type="file" accept="application/json" class="sr-only" />
+            </label>
+            <button id="clearHistoryBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs font-semibold transition"></button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <div class="rounded-xl bg-studio-bg/90 border border-studio-border p-3">
+            <div id="lblTotalTests" class="text-[11px] text-slate-400"></div>
+            <div id="statTotalTests" class="text-xl font-bold text-white mt-0.5">0</div>
+          </div>
+          <div class="rounded-xl bg-studio-bg/90 border border-studio-border p-3">
+            <div id="lblOverallAcc" class="text-[11px] text-slate-400"></div>
+            <div id="statOverallAcc" class="text-xl font-bold text-emerald-400 mt-0.5">0%</div>
+          </div>
+          <div class="rounded-xl bg-studio-bg/90 border border-studio-border p-3">
+            <div id="lblAvgTime" class="text-[11px] text-slate-400"></div>
+            <div id="statAvgTime" class="text-xl font-bold text-amber-300 mt-0.5">0s</div>
+          </div>
+          <div class="rounded-xl bg-studio-bg/90 border border-studio-border p-3">
+            <div id="lblSillyMistakes" class="text-[11px] text-slate-400"></div>
+            <div id="statSillyMistakes" class="text-xl font-bold text-rose-400 mt-0.5">0</div>
+          </div>
+          <div class="rounded-xl bg-studio-bg/90 border border-studio-border p-3 col-span-2 sm:col-span-1">
+            <div id="lblTimeKillers" class="text-[11px] text-slate-400"></div>
+            <div id="statTimeKillers" class="text-xl font-bold text-sky-300 mt-0.5">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error Pattern & Improvement Plan -->
+      <div class="rounded-2xl bg-studio-card border border-studio-border p-4 sm:p-5 space-y-3">
+        <h3 id="patternHeading" class="text-sm sm:text-base font-bold text-white"></h3>
+        <div id="patternInsightsBox" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+        <div id="improvementTipsBox" class="rounded-xl bg-studio-bg border border-studio-border p-3.5"></div>
+      </div>
+
+      <!-- Topic-wise Strength & Weakness -->
+      <div class="rounded-2xl bg-studio-card border border-studio-border p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="topicMasteryHeading" class="text-sm sm:text-base font-bold text-white"></h3>
+          <div id="topicLegendBadges" class="flex flex-wrap gap-1.5 text-[10px]"></div>
+        </div>
+        <div id="topicBreakdownList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- History Log -->
+      <div class="rounded-2xl bg-studio-card border border-studio-border p-4 sm:p-5 space-y-3">
+        <h3 id="historyHeading" class="text-sm sm:text-base font-bold text-white"></h3>
+        <div id="historyList" class="space-y-2"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fixed Bottom Navigation Bar (4 Tabs) -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-studio-card/95 backdrop-blur border-t border-studio-border">
+    <div class="max-w-4xl mx-auto grid grid-cols-4 px-2 py-1.5">
+      <button data-nav="setup" type="button" class="nav-btn flex flex-col items-center justify-center py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white">
+        <span>⚙️</span>
+        <span data-nav-label="setup" class="mt-0.5"></span>
+      </button>
+      <button data-nav="test" type="button" class="nav-btn flex flex-col items-center justify-center py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white">
+        <span>📝</span>
+        <span data-nav-label="test" class="mt-0.5"></span>
+      </button>
+      <button data-nav="review" type="button" class="nav-btn flex flex-col items-center justify-center py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white">
+        <span>🔍</span>
+        <span data-nav-label="review" class="mt-0.5"></span>
+      </button>
+      <button data-nav="analytics" type="button" class="nav-btn flex flex-col items-center justify-center py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white">
+        <span>📊</span>
+        <span data-nav-label="analytics" class="mt-0.5"></span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // Constants: Date Anchor (21 Dec 2026), Topics, UI Dictionary
+    // =========================================================================
+    const TODAY_ANCHOR = new Date('2026-12-21T00:00:00');
+    const STORAGE_KEY = 'gemini_exam_studio_v4_state';
+    const HISTORY_KEY = 'gemini_exam_studio_v4_history';
+
+    const ALL_TOPICS = [
+      { id: 'all', hi: 'सभी टॉपिक', en: 'All Topics' },
+      { id: 'Polity/Constitution', hi: 'राजव्यवस्था/संविधान', en: 'Polity/Constitution' },
+      { id: 'History', hi: 'इतिहास', en: 'History' },
+      { id: 'Geography', hi: 'भूगोल', en: 'Geography' },
+      { id: 'Economics', hi: 'अर्थशास्त्र', en: 'Economics' },
+      { id: 'Physics', hi: 'भौतिक विज्ञान', en: 'Physics' },
+      { id: 'Chemistry', hi: 'रसायन विज्ञान', en: 'Chemistry' },
+      { id: 'Biology', hi: 'जीव विज्ञान', en: 'Biology' },
+      { id: 'Current Affairs 2026', hi: 'समसामयिकी 2026', en: 'Current Affairs 2026' },
+      { id: 'Static GK', hi: 'स्टैटिक GK', en: 'Static GK' },
+      { id: 'Maths (Basic)', hi: 'गणित (बेसिक)', en: 'Maths (Basic)' },
+      { id: 'Reasoning (Basic)', hi: 'रीजनिंग (बेसिक)', en: 'Reasoning (Basic)' }
+    ];
+
+    const UI = {
+      hi: {
+        verifiedBadge: '✓ सत्यापित',
+        nav: { setup: 'सेटअप', test: 'मॉक टेस्ट', review: 'समीक्षा', analytics: 'विश्लेषण' },
+        heroTag: 'PYQ + AI पैटर्न • 2026',
+        setupHeading: 'परीक्षा सेटअप',
+        setupSubheading: 'अपनी परीक्षा, CBT/Tier, प्रश्नों की संख्या, समय और टॉपिक चुनें।',
+        lblExam: 'परीक्षा चुनें',
+        lblStage: 'स्टेज / CBT / Tier',
+        lblMode: 'पेपर मोड',
+        lblCount: 'प्रश्नों की संख्या',
+        lblTimer: 'समय सीमा (Timer)',
+        lblExamDate: 'परीक्षा तिथि (Exam Date)',
+        lblTopics: 'टॉपिक चुनें',
+        startNewTestBtn: 'नया मॉक टेस्ट शुरू करें',
+        remedialBtn: 'कमज़ोर टॉपिक रिमेडियल सेट',
+        resumeTestBtn: 'चल रहा टेस्ट खोलें',
+        timerPaused: 'टाइमर रुका हुआ है',
+        timerRunning: 'टाइमर चालू है',
+        navTitleLabel: 'प्रश्न नेविगेटर (1..N)',
+        prev: '← पिछला',
+        next: 'अगला →',
+        markReview: 'रिव्यू मार्क',
+        unmarkReview: 'रिव्यू हटाएं',
+        clearResp: 'उत्तर हटाएं',
+        submit: 'सबमिट करें',
+        viewReview: 'समीक्षा देखें',
+        reviewTitle: 'परिणाम एवं टेस्टबुक-स्टाइल समीक्षा',
+        lblNet: 'नेट स्कोर',
+        lblRight: 'सही',
+        lblWrong: 'गलत',
+        lblSkipped: 'छूटे हुए',
+        lblPenalty: 'पेनल्टी',
+        analyticsTitle: 'संचयी विश्लेषण एवं बैकअप',
+        analyticsSubtitle: 'सभी सबमिट किए गए टेस्ट localStorage में सुरक्षित हैं',
+        sampleBtn: 'नमूना इतिहास',
+        exportBtn: 'Export JSON',
+        importBtn: 'Import JSON',
+        clearHistoryBtn: 'इतिहास साफ़ करें',
+        lblTotalTests: 'कुल टेस्ट',
+        lblOverallAcc: 'कुल सटीकता',
+        lblAvgTime: 'औसत समय/प्रश्न',
+        lblSillyMistakes: 'सिल्ली मिस्टेक',
+        lblTimeKillers: 'टाइम-किलर',
+        patternHeading: 'त्रुटि पैटर्न व सुधार योजना',
+        improveHeading: 'कैसे सुधारें (Actionable Plan)',
+        topicMasteryHeading: 'टॉपिक-वार सटीकता व प्रदर्शन',
+        historyHeading: 'पिछले टेस्टों का इतिहास',
+        strong: 'मज़बूत (≥75%)',
+        average: 'औसत (45–74%)',
+        weak: 'कमज़ोर (<45%)',
+        fast: 'तेज़',
+        balanced: 'संतुलित',
+        slow: 'धीमा',
+        all: 'सभी',
+        wrong: 'गलत',
+        skipped: 'छूटे हुए',
+        right: 'सही',
+        slowest: 'सबसे धीमे (>30s)',
+        yourChoice: 'आपका चयन',
+        correctAns: 'सही उत्तर',
+        none: 'कोई नहीं',
+        jumpToQ: 'इस प्रश्न पर जाएं →',
+        solved: 'हल',
+        noItemsFilter: 'इस फ़िल्टर के लिए कोई प्रश्न नहीं मिला।',
+        noHistory: 'अभी कोई सबमिट किया गया टेस्ट नहीं है। टेस्ट सबमिट करें, नमूना इतिहास लोड करें या JSON बैकअप इम्पोर्ट करें।',
+        cycledNote: 'नोट: चयनित फ़िल्टर से अधिक संख्या होने पर सत्यापित प्रश्नों को शफ़ल करके सेट पूरा किया गया है।',
+        sourceLabel: 'स्रोत',
+        verifiedNoteLabel: 'तथ्य नोट',
+        current: 'वर्तमान',
+        answered: 'हल',
+        unanswered: 'बाकी',
+        reviewTag: 'रिव्यू'
+      },
+      en: {
+        verifiedBadge: '✓ Verified',
+        nav: { setup: 'Setup', test: 'Mock Test', review: 'Review', analytics: 'Analytics' },
+        heroTag: 'PYQ + AI Pattern • 2026',
+        setupHeading: 'Exam Setup',
+        setupSubheading: 'Choose your exam, CBT/Tier, question count, timer, and topics.',
+        lblExam: 'Select Examination',
+        lblStage: 'Stage / CBT / Tier',
+        lblMode: 'Paper Mode',
+        lblCount: 'Question Count',
+        lblTimer: 'Custom Timer',
+        lblExamDate: 'Target Exam Date',
+        lblTopics: 'Select Topics',
+        startNewTestBtn: 'Start New Mock Test',
+        remedialBtn: 'Weak-Topic Remedial Set',
+        resumeTestBtn: 'Open Active Test',
+        timerPaused: 'Timer paused',
+        timerRunning: 'Timer running',
+        navTitleLabel: 'Question Navigator (1..N)',
+        prev: '← Previous',
+        next: 'Next →',
+        markReview: 'Mark for Review',
+        unmarkReview: 'Unmark Review',
+        clearResp: 'Clear Response',
+        submit: 'Submit Test',
+        viewReview: 'View Review',
+        reviewTitle: 'Scorecard & Testbook-Style Review',
+        lblNet: 'Net Score',
+        lblRight: 'Right',
+        lblWrong: 'Wrong',
+        lblSkipped: 'Skipped',
+        lblPenalty: 'Penalty',
+        analyticsTitle: 'Cumulative Analytics & Backup',
+        analyticsSubtitle: 'All submitted attempts are stored locally in localStorage',
+        sampleBtn: 'Sample History',
+        exportBtn: 'Export JSON',
+        importBtn: 'Import JSON',
+        clearHistoryBtn: 'Clear History',
+        lblTotalTests: 'Total Tests',
+        lblOverallAcc: 'Overall Accuracy',
+        lblAvgTime: 'Avg Time/Q',
+        lblSillyMistakes: 'Silly Mistakes',
+        lblTimeKillers: 'Time-Killers',
+        patternHeading: 'Error Patterns & Improvement Plan',
+        improveHeading: 'How to Improve (Actionable Plan)',
+        topicMasteryHeading: 'Topic-Wise Accuracy & Mastery',
+        historyHeading: 'Submitted Test History',
+        strong: 'Strong (≥75%)',
+        average: 'Average (45–74%)',
+        weak: 'Weak (<45%)',
+        fast: 'Fast',
+        balanced: 'Balanced',
+        slow: 'Slow',
+        all: 'All',
+        wrong: 'Wrong',
+        skipped: 'Skipped',
+        right: 'Right',
+        slowest: 'Slowest (>30s)',
+        yourChoice: 'Your Choice',
+        correctAns: 'Correct Answer',
+        none: 'None',
+        jumpToQ: 'Jump to Question →',
+        solved: 'Solved',
+        noItemsFilter: 'No questions match this filter.',
+        noHistory: 'No submitted tests yet. Submit a mock test, load sample history, or import a JSON backup.',
+        cycledNote: 'Note: Requested count exceeded unique filtered questions; shuffled verified items were cycled to complete the set.',
+        sourceLabel: 'Source',
+        verifiedNoteLabel: 'Fact Note',
+        current: 'Current',
+        answered: 'Answered',
+        unanswered: 'Unanswered',
+        reviewTag: 'Review'
+      }
+    };
+
+    // =========================================================================
+    // Cross-Verified Bilingual Question Bank (32 Unique Questions)
+    // =========================================================================
+    const ALL_EXAMS = ['RRB NTPC Graduate', 'RRB NTPC Undergraduate', 'SSC CGL', 'SSC CHSL', 'SSC MTS', 'SSC GD', 'SSC CPO'];
+
+    const QUESTION_BANK = [
+      {
+        id: 'pol-70',
+        topic: 'Polity/Constitution',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: '70वाँ संशोधन (1992) राष्ट्रपति निर्वाचक मंडल में दिल्ली व पुदुचेरी विधानसभाओं को जोड़ता है; 69वाँ संशोधन (1991) NCR दिल्ली से जुड़ा है।',
+        verifiedNoteEn: '70th Amendment (1992) adds Delhi & Puducherry MLAs to the Presidential Electoral College; 69th Amendment (1991) covers NCR Delhi.',
+        qHi: 'किस संवैधानिक संशोधन (1992) द्वारा दिल्ली और पुदुचेरी विधानसभाओं के निर्वाचित सदस्यों को राष्ट्रपति के निर्वाचक मंडल में जोड़ा गया?',
+        qEn: 'Which Constitutional Amendment (1992) added elected MLAs of Delhi and Puducherry to the Presidential Electoral College?',
+        optionsHi: ['69वाँ संविधान संशोधन', '70वाँ संविधान संशोधन', '71वाँ संविधान संशोधन', '73वाँ संविधान संशोधन'],
+        optionsEn: ['69th Constitutional Amendment', '70th Constitutional Amendment', '71st Constitutional Amendment', '73rd Constitutional Amendment'],
+        correct: 1,
+        expHi: '70वाँ संविधान संशोधन (1992) अनुच्छेद 54 के अंतर्गत दिल्ली और पुदुचेरी के निर्वाचित विधायकों को राष्ट्रपति चुनाव में मतदान का अधिकार देता है। जबकि 69वाँ संशोधन (1991) दिल्ली को NCR का दर्जा व विधानसभा देता है।',
+        expEn: 'The 70th Amendment (1992) added elected MLAs of Delhi and Puducherry to the Presidential Electoral College under Article 54, whereas the 69th Amendment (1991) created NCR Delhi and its Assembly.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'pol-69',
+        topic: 'Polity/Constitution',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: '69वाँ संशोधन (1991) अनुच्छेद 239AA/AB से संबंधित है।',
+        verifiedNoteEn: '69th Amendment (1991) inserted Articles 239AA and 239AB.',
+        qHi: 'दिल्ली को राष्ट्रीय राजधानी क्षेत्र (NCR) का दर्जा और विधानसभा किस संवैधानिक संशोधन द्वारा प्रदान की गई?',
+        qEn: 'Which Constitutional Amendment created the National Capital Territory (NCR) of Delhi and its Legislative Assembly?',
+        optionsHi: ['61वाँ संशोधन', '69वाँ संशोधन', '70वाँ संशोधन', '74वाँ संशोधन'],
+        optionsEn: ['61st Amendment', '69th Amendment', '70th Amendment', '74th Amendment'],
+        correct: 1,
+        expHi: '69वें संविधान संशोधन अधिनियम (1991) ने दिल्ली को राष्ट्रीय राजधानी क्षेत्र (NCR) घोषित किया और वहाँ विधानसभा की स्थापना की।',
+        expEn: 'The 69th Constitutional Amendment Act (1991) designated Delhi as the National Capital Territory (NCR) and established its Legislative Assembly.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'pol-44',
+        topic: 'Polity/Constitution',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'भाग-IV (राज्य के नीति निदेशक तत्व) का अनुच्छेद 44।',
+        verifiedNoteEn: 'Article 44 falls under Part IV (DPSP).',
+        qHi: 'भारतीय संविधान का कौन-सा अनुच्छेद राज्य को समान नागरिक संहिता (UCC) लागू करने का प्रयास करने का निर्देश देता है?',
+        qEn: 'Which Article of the Indian Constitution directs the State to endeavour to secure a Uniform Civil Code (UCC)?',
+        optionsHi: ['अनुच्छेद 40', 'अनुच्छेद 43', 'अनुच्छेद 44', 'अनुच्छेद 48'],
+        optionsEn: ['Article 40', 'Article 43', 'Article 44', 'Article 48'],
+        correct: 2,
+        expHi: 'अनुच्छेद 44 पूरे भारत के क्षेत्र में नागरिकों के लिए समान नागरिक संहिता (Uniform Civil Code) से संबंधित है।',
+        expEn: 'Article 44 directs the State to secure a Uniform Civil Code (UCC) for citizens throughout the territory of India.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'pol-263',
+        topic: 'Polity/Constitution',
+        examTags: ['RRB NTPC Graduate', 'SSC CGL', 'SSC CPO', 'SSC CHSL'],
+        verifiedNoteHi: 'गठन: राष्ट्रपति, अध्यक्षता: प्रधानमंत्री।',
+        verifiedNoteEn: 'Established by President; chaired by Prime Minister.',
+        qHi: 'अंतर-राज्यीय परिषद (Inter-State Council) किस अनुच्छेद के अंतर्गत आती है और इसकी अध्यक्षता कौन करता है?',
+        qEn: 'Under which Article is the Inter-State Council formed and who chairs it?',
+        optionsHi: ['अनुच्छेद 262 — राष्ट्रपति', 'अनुच्छेद 263 — प्रधानमंत्री', 'अनुच्छेद 280 — वित्त मंत्री', 'अनुच्छेद 315 — गृह मंत्री'],
+        optionsEn: ['Article 262 — President', 'Article 263 — Prime Minister', 'Article 280 — Finance Minister', 'Article 315 — Home Minister'],
+        correct: 1,
+        expHi: 'संविधान के अनुच्छेद 263 के तहत राष्ट्रपति द्वारा अंतर-राज्यीय परिषद का गठन किया जाता है और प्रधानमंत्री इसके अध्यक्ष होते हैं।',
+        expEn: 'Under Article 263, the President establishes the Inter-State Council, and the Prime Minister acts as its Chairman.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'pol-280',
+        topic: 'Polity/Constitution',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'केंद्र-राज्य कर वितरण हेतु अर्ध-न्यायिक संवैधानिक निकाय।',
+        verifiedNoteEn: 'Constitutional body for Centre-State fiscal devolution.',
+        qHi: 'भारत के वित्त आयोग (Finance Commission) का प्रावधान संविधान के किस अनुच्छेद में है?',
+        qEn: 'Which Article of the Constitution provides for the Finance Commission of India?',
+        optionsHi: ['अनुच्छेद 263', 'अनुच्छेद 280', 'अनुच्छेद 312', 'अनुच्छेद 324'],
+        optionsEn: ['Article 263', 'Article 280', 'Article 312', 'Article 324'],
+        correct: 1,
+        expHi: 'अनुच्छेद 280 के अनुसार राष्ट्रपति प्रत्येक पाँच वर्ष (या उससे पहले) में वित्त आयोग का गठन करते हैं।',
+        expEn: 'Under Article 280, the President constitutes the Finance Commission every five years or earlier as necessary.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'pol-73',
+        topic: 'Polity/Constitution',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: '11वीं अनुसूची में पंचायतों के 29 विषय हैं।',
+        verifiedNoteEn: '11th Schedule lists 29 functional items of Panchayats.',
+        qHi: '73वें संविधान संशोधन अधिनियम (1992) द्वारा भारतीय संविधान में कौन-सी अनुसूची जोड़ी गई?',
+        qEn: 'Which Schedule was added to the Indian Constitution by the 73rd Amendment Act (1992)?',
+        optionsHi: ['9वीं अनुसूची', '10वीं अनुसूची', '11वीं अनुसूची', '12वीं अनुसूची'],
+        optionsEn: ['9th Schedule', '10th Schedule', '11th Schedule', '12th Schedule'],
+        correct: 2,
+        expHi: '73वें संशोधन द्वारा पंचायती राज संस्थाओं को संवैधानिक दर्जा मिला और 11वीं अनुसूची (29 विषय) जोड़ी गई।',
+        expEn: 'The 73rd Amendment granted constitutional status to Panchayati Raj Institutions and added the 11th Schedule.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'pol-52',
+        topic: 'Polity/Constitution',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: '1985 में 10वीं अनुसूची जोड़ी गई।',
+        verifiedNoteEn: 'Added the 10th Schedule in 1985.',
+        qHi: 'दलबदल विरोधी कानून (Anti-Defection Law) और 10वीं अनुसूची किस संविधान संशोधन से संबंधित हैं?',
+        qEn: 'Which Constitutional Amendment introduced the Anti-Defection Law (10th Schedule)?',
+        optionsHi: ['42वाँ संशोधन', '52वाँ संशोधन', '61वाँ संशोधन', '86वाँ संशोधन'],
+        optionsEn: ['42nd Amendment', '52nd Amendment', '61st Amendment', '86th Amendment'],
+        correct: 1,
+        expHi: '52वें संविधान संशोधन अधिनियम (1985) द्वारा संविधान में 10वीं अनुसूची जोड़कर दलबदल विरोधी कानून लागू किया गया।',
+        expEn: 'The 52nd Amendment Act (1985) inserted the 10th Schedule containing anti-defection provisions.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'pol-1st',
+        topic: 'Polity/Constitution',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: '1951 में 9वीं अनुसूची जोड़ी गई।',
+        verifiedNoteEn: 'Enacted in 1951; added the 9th Schedule.',
+        qHi: 'भारत में पहला संविधान संशोधन अधिनियम किस वर्ष पारित किया गया था?',
+        qEn: 'In which year was the First Constitutional Amendment Act passed in India?',
+        optionsHi: ['1950', '1951', '1952', '1956'],
+        optionsEn: ['1950', '1951', '1952', '1956'],
+        correct: 1,
+        expHi: 'पहला संविधान संशोधन 1951 में हुआ था, जिसने 9वीं अनुसूची जोड़ी और भूमि सुधार कानूनों को संरक्षण दिया।',
+        expEn: 'The First Amendment was enacted in 1951, introducing the 9th Schedule to protect land reform laws.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'ca-budget-fd',
+        topic: 'Current Affairs 2026',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'केंद्रीय बजट 2026-27 का राजकोषीय घाटा लक्ष्य GDP का 4.3% है।',
+        verifiedNoteEn: 'Union Budget 2026-27 sets the Fiscal Deficit target at 4.3% of GDP.',
+        qHi: 'केंद्रीय बजट 2026-27 के अनुसार, वित्त वर्ष 2026-27 के लिए राजकोषीय घाटे (Fiscal Deficit) का लक्ष्य GDP का कितना प्रतिशत है?',
+        qEn: 'According to the Union Budget 2026-27, what is the targeted Fiscal Deficit for FY 2026-27 as a percentage of GDP?',
+        optionsHi: ['4.1%', '4.3%', '4.5%', '4.8%'],
+        optionsEn: ['4.1%', '4.3%', '4.5%', '4.8%'],
+        correct: 1,
+        expHi: 'वित्त वर्ष 2026-27 के लिए केंद्र सरकार का राजकोषीय घाटा लक्ष्य GDP का 4.3% निर्धारित किया गया है।',
+        expEn: 'The FY 2026-27 Fiscal Deficit target in the Union Budget is set at 4.3% of GDP.',
+        source: '2026 High-Yield Window (Feb–Nov)'
+      },
+      {
+        id: 'ca-biopharma',
+        topic: 'Current Affairs 2026',
+        examTags: ['RRB NTPC Graduate', 'SSC CGL', 'SSC CHSL', 'SSC CPO'],
+        verifiedNoteHi: '5 वर्षों के लिए ₹10,000 करोड़ का परिव्यय।',
+        verifiedNoteEn: '₹10,000 crore outlay over 5 years.',
+        qHi: 'केंद्रीय बजट 2026-27 में घोषित ‘बायोफार्मा SHAKTI’ पहल का अगले 5 वर्षों के लिए कुल परिव्यय कितना है?',
+        qEn: 'What is the total 5-year outlay announced for the Biopharma SHAKTI initiative in Union Budget 2026-27?',
+        optionsHi: ['₹5,000 करोड़', '₹10,000 करोड़', '₹15,000 करोड़', '₹20,000 करोड़'],
+        optionsEn: ['₹5,000 crore', '₹10,000 crore', '₹15,000 crore', '₹20,000 crore'],
+        correct: 1,
+        expHi: 'भारत को वैश्विक बायोफार्मा हब बनाने के लिए 5 वर्षों में ₹10,000 करोड़ आवंटित किए गए हैं।',
+        expEn: '₹10,000 crore over 5 years was allocated to boost India as a global biopharma manufacturing hub.',
+        source: '2026 High-Yield Window (Feb–Nov)'
+      },
+      {
+        id: 'ca-eos05',
+        topic: 'Current Affairs 2026',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'सितंबर 2026 में GSLV-F17 द्वारा प्रक्षेपित।',
+        verifiedNoteEn: 'Launched by GSLV-F17 in Sept 2026.',
+        qHi: 'सितंबर 2026 में ISRO ने EOS-05 उपग्रह को किस प्रक्षेपण वाहन से लॉन्च किया?',
+        qEn: 'In September 2026, which launch vehicle did ISRO use to launch the EOS-05 satellite?',
+        optionsHi: ['PSLV-C60', 'LVM3-M5', 'GSLV-F17', 'SSLV-D3'],
+        optionsEn: ['PSLV-C60', 'LVM3-M5', 'GSLV-F17', 'SSLV-D3'],
+        correct: 2,
+        expHi: 'ISRO ने सितंबर 2026 में GSLV-F17 रॉकेट से EOS-05 भू-समकालिक इमेजिंग उपग्रह प्रक्षेपित किया।',
+        expEn: 'ISRO launched the EOS-05 geosynchronous imaging satellite aboard GSLV-F17 in September 2026.',
+        source: '2026 High-Yield Window (Feb–Nov)'
+      },
+      {
+        id: 'ca-cheetah',
+        topic: 'Current Affairs 2026',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'फ़रवरी 2026 की नई खेप: बोत्सवाना से 9 चीते।',
+        verifiedNoteEn: 'Feb 2026 batch: 9 cheetahs from Botswana.',
+        qHi: 'फ़रवरी 2026 में प्रोजेक्ट चीता के तहत किस अफ्रीकी देश से 9 चीते कूनो राष्ट्रीय उद्यान लाए गए?',
+        qEn: 'Under Project Cheetah in February 2026, which African country supplied 9 cheetahs to Kuno National Park?',
+        optionsHi: ['नामीबिया', 'दक्षिण अफ्रीका', 'बोत्सवाना', 'केन्या'],
+        optionsEn: ['Namibia', 'South Africa', 'Botswana', 'Kenya'],
+        correct: 2,
+        expHi: 'पहले नामीबिया और दक्षिण अफ्रीका के बाद फ़रवरी 2026 में बोत्सवाना से 9 चीते भारत लाए गए।',
+        expEn: 'Following earlier batches from Namibia and South Africa, 9 cheetahs arrived from Botswana in February 2026.',
+        source: '2026 High-Yield Window (Feb–Nov)'
+      },
+      {
+        id: 'ca-ucc-gujarat',
+        topic: 'Current Affairs 2026',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'उत्तराखंड पहला राज्य था; गुजरात दूसरा राज्य बना।',
+        verifiedNoteEn: 'Uttarakhand was 1st; Gujarat became the 2nd state.',
+        qHi: '2026 में समान नागरिक संहिता (UCC) विधेयक पारित करने वाला स्वतंत्र भारत का दूसरा राज्य कौन-सा बना?',
+        qEn: 'Which state became the second state in independent India to pass a Uniform Civil Code (UCC) Bill in 2026?',
+        optionsHi: ['मध्य प्रदेश', 'गुजरात', 'राजस्थान', 'हरियाणा'],
+        optionsEn: ['Madhya Pradesh', 'Gujarat', 'Rajasthan', 'Haryana'],
+        correct: 1,
+        expHi: 'उत्तराखंड के बाद गुजरात समान नागरिक संहिता विधेयक पारित करने वाला भारत का दूसरा राज्य बना।',
+        expEn: 'After Uttarakhand, Gujarat became the second state in India to pass the UCC Bill.',
+        source: '2026 High-Yield Window (Feb–Nov)'
+      },
+      {
+        id: 'ca-skyroot',
+        topic: 'Current Affairs 2026',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'जुलाई 2026 में स्काईरूट एयरोस्पेस ने विक्रम-I लॉन्च किया।',
+        verifiedNoteEn: 'Skyroot Aerospace launched Vikram-I in July 2026.',
+        qHi: 'जुलाई 2026 में किस भारतीय निजी अंतरिक्ष कंपनी ने ‘विक्रम-I’ रॉकेट का सफल कक्षीय प्रक्षेपण किया?',
+        qEn: 'In July 2026, which Indian private space company successfully conducted the orbital launch of Vikram-I?',
+        optionsHi: ['अग्निकुल कॉसमॉस', 'पिक्सेल स्पेस', 'स्काईरूट एयरोस्पेस', 'बेलाट्रिक्स एयरोस्पेस'],
+        optionsEn: ['Agnikul Cosmos', 'Pixxel Space', 'Skyroot Aerospace', 'Bellatrix Aerospace'],
+        correct: 2,
+        expHi: 'हैदराबाद स्थित स्काईरूट एयरोस्पेस ने जुलाई 2026 में विक्रम-I का सफल कक्षीय प्रक्षेपण कर इतिहास रचा।',
+        expEn: 'Hyderabad-based Skyroot Aerospace achieved the orbital launch of its Vikram-I rocket in July 2026.',
+        source: '2026 High-Yield Window (Feb–Nov)'
+      },
+      {
+        id: 'ca-dharma',
+        topic: 'Current Affairs 2026',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'धर्म गार्जियन = भारत और जापान।',
+        verifiedNoteEn: 'Dharma Guardian = India and Japan.',
+        qHi: '‘अभ्यास धर्म गार्जियन (Exercise Dharma Guardian)’ किन दो देशों का द्विपक्षीय सैन्य अभ्यास है?',
+        qEn: 'Exercise Dharma Guardian is a bilateral military exercise between which two countries?',
+        optionsHi: ['भारत और फ्रांस', 'भारत और जापान', 'भारत और ऑस्ट्रेलिया', 'भारत और अमेरिका'],
+        optionsEn: ['India and France', 'India and Japan', 'India and Australia', 'India and USA'],
+        correct: 1,
+        expHi: 'धर्म गार्जियन भारत और जापान के बीच प्रतिवर्ष आयोजित होने वाला प्रमुख थल सेना अभ्यास है।',
+        expEn: 'Dharma Guardian is an annual bilateral army exercise conducted between India and Japan.',
+        source: '2026 High-Yield Window (Feb–Nov)'
+      },
+      {
+        id: 'ca-seadragon',
+        topic: 'Current Affairs 2026',
+        examTags: ['RRB NTPC Graduate', 'SSC CGL', 'SSC CPO'],
+        verifiedNoteHi: 'मेजबान: अमेरिका (गुआम द्वीप)।',
+        verifiedNoteEn: 'Hosted by USA at Guam.',
+        qHi: 'बहुपक्षीय पनडुब्बी रोधी युद्ध अभ्यास ‘सी ड्रैगन 2026 (Sea Dragon 2026)’ की मेजबानी किस देश ने की?',
+        qEn: 'Which country hosted the multilateral anti-submarine warfare exercise Sea Dragon 2026?',
+        optionsHi: ['जापान (ओकिनावा)', 'भारत (अंडमान सागर)', 'अमेरिका (गुआम)', 'ऑस्ट्रेलिया (डार्विन)'],
+        optionsEn: ['Japan (Okinawa)', 'India (Andaman Sea)', 'USA (Guam)', 'Australia (Darwin)'],
+        correct: 2,
+        expHi: 'सी ड्रैगन अभ्यास प्रशांत महासागर में अमेरिका के गुआम द्वीप पर आयोजित किया गया।',
+        expEn: 'Exercise Sea Dragon 2026 was hosted by the USA at Guam in the Pacific Ocean.',
+        source: '2026 High-Yield Window (Feb–Nov)'
+      },
+      {
+        id: 'phy-snell',
+        topic: 'Physics',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'स्नेल का नियम: sin i / sin r = स्थिरांक।',
+        verifiedNoteEn: 'Snell’s Law: sin i / sin r = constant.',
+        qHi: 'प्रकाश के अपवर्तन के स्नेल नियम के अनुसार आपतन कोण (i) और अपवर्तन कोण (r) में क्या संबंध है?',
+        qEn: 'According to Snell’s law of refraction, what is the relation between angle of incidence (i) and refraction (r)?',
+        optionsHi: ['sin i × sin r = नियतांक', 'sin i / sin r = नियतांक', 'cos i / cos r = नियतांक', 'tan i / tan r = नियतांक'],
+        optionsEn: ['sin i × sin r = constant', 'sin i / sin r = constant', 'cos i / cos r = constant', 'tan i / tan r = constant'],
+        correct: 1,
+        expHi: 'स्नेल के नियम के अनुसार sin i / sin r का मान किसी निश्चित माध्यम युग्म के लिए नियतांक (अपवर्तनांक) होता है।',
+        expEn: 'By Snell’s law, the ratio sin i / sin r is a constant equal to the relative refractive index of the two media.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'phy-res',
+        topic: 'Physics',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'आयतन स्थिर रहने पर खींचने से R ∝ L² होता है।',
+        verifiedNoteEn: 'With constant volume, stretching gives R ∝ L².',
+        qHi: 'यदि किसी चालक तार को खींचकर उसकी लंबाई दोगुनी कर दी जाए (आयतन स्थिर रहे), तो प्रतिरोध कितने गुना हो जाएगा?',
+        qEn: 'If a conducting wire is stretched to double its length (volume constant), its resistance becomes:',
+        optionsHi: ['2 गुना', '3 गुना', '4 गुना', 'आधा'],
+        optionsEn: ['2 times', '3 times', '4 times', 'Half'],
+        correct: 2,
+        expHi: 'लंबाई 2 गुना करने पर अनुप्रस्थ काट का क्षेत्रफल आधा हो जाता है; अतः नया प्रतिरोध R’ = (2)²R = 4R होता है।',
+        expEn: 'Doubling length halves cross-sectional area at constant volume, so R’ = 2²R = 4R (4 times).',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'phy-dioptre',
+        topic: 'Physics',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'P = 1/f (मीटर में) → SI मात्रक डायोप्टर (D)।',
+        verifiedNoteEn: 'P = 1/f (in metres) → SI unit Dioptre (D).',
+        qHi: 'लेंस की क्षमता (Power of a Lens) का SI मात्रक क्या है?',
+        qEn: 'What is the SI unit of Power of a Lens?',
+        optionsHi: ['वाट', 'ल्यूमेन', 'डायोप्टर', 'कैंडेला'],
+        optionsEn: ['Watt', 'Lumen', 'Dioptre', 'Candela'],
+        correct: 2,
+        expHi: 'लेंस की क्षमता का SI मात्रक डायोप्टर (Dioptre, D) होता है।',
+        expEn: 'The SI unit of optical power of a lens is the Dioptre (D).',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'chem-pop',
+        topic: 'Chemistry',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'जिप्सम = CaSO4·2H2O; POP = CaSO4·1/2H2O।',
+        verifiedNoteEn: 'Gypsum = CaSO4·2H2O; POP = CaSO4·1/2H2O.',
+        qHi: 'प्लास्टर ऑफ पेरिस (Plaster of Paris) का सही रासायनिक सूत्र क्या है?',
+        qEn: 'What is the correct chemical formula of Plaster of Paris (POP)?',
+        optionsHi: ['CaSO4·2H2O', 'CaSO4·1/2H2O', 'CaCO3', 'CaOCl2'],
+        optionsEn: ['CaSO4·2H2O', 'CaSO4·1/2H2O', 'CaCO3', 'CaOCl2'],
+        correct: 1,
+        expHi: 'प्लास्टर ऑफ पेरिस कैल्शियम सल्फेट हेमीहाइड्रेट (CaSO4·1/2H2O) है, जो जिप्सम को गर्म करने से बनता है।',
+        expEn: 'Plaster of Paris is calcium sulphate hemihydrate (CaSO4·1/2H2O), obtained by heating gypsum.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'chem-borax',
+        topic: 'Chemistry',
+        examTags: ['RRB NTPC Graduate', 'SSC CGL', 'SSC CHSL'],
+        verifiedNoteHi: 'सोडियम टेट्राबोरेट डेकाहाइड्रेट।',
+        verifiedNoteEn: 'Sodium tetraborate decahydrate.',
+        qHi: 'बोरैक्स (सुहागा) का रासायनिक सूत्र निम्नलिखित में से कौन-सा है?',
+        qEn: 'Which of the following is the chemical formula of Borax?',
+        optionsHi: ['Na2CO3·10H2O', 'Na2B4O7·10H2O', 'NaHCO3', 'CaSO4·2H2O'],
+        optionsEn: ['Na2CO3·10H2O', 'Na2B4O7·10H2O', 'NaHCO3', 'CaSO4·2H2O'],
+        correct: 1,
+        expHi: 'बोरैक्स का रासायनिक सूत्र Na2B4O7·10H2O है, जबकि Na2CO3·10H2O धोवन सोडा (Washing Soda) है।',
+        expEn: 'Borax has the chemical formula Na2B4O7·10H2O, whereas Na2CO3·10H2O is washing soda.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'bio-pulm',
+        topic: 'Biology',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'फुफ्फुसीय धमनी एकमात्र धमनी है जो अशुद्ध रक्त ले जाती है।',
+        verifiedNoteEn: 'Pulmonary artery is the only artery carrying deoxygenated blood.',
+        qHi: 'हृदय के दाएँ निलय से ऑक्सीजन रहित (अशुद्ध) रक्त को फेफड़ों तक कौन-सी रक्त वाहिका ले जाती है?',
+        qEn: 'Which blood vessel carries deoxygenated blood from the right ventricle to the lungs?',
+        optionsHi: ['फुफ्फुसीय शिरा', 'फुफ्फुसीय धमनी', 'महाधमनी (Aorta)', 'महाशिरा (Vena Cava)'],
+        optionsEn: ['Pulmonary Vein', 'Pulmonary Artery', 'Aorta', 'Vena Cava'],
+        correct: 1,
+        expHi: 'फुफ्फुसीय धमनी (Pulmonary Artery) अशुद्ध रक्त को हृदय से फेफड़ों तक शुद्धिकरण के लिए ले जाती है।',
+        expEn: 'The pulmonary artery transports deoxygenated blood from the right ventricle directly to the lungs.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'bio-mito',
+        topic: 'Biology',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'ATP संश्लेषण के कारण पावरहाउस।',
+        verifiedNoteEn: 'Powerhouse due to ATP synthesis.',
+        qHi: 'किस कोशिकांग को ATP उत्पादन के कारण ‘कोशिका का पावरहाउस’ कहा जाता है?',
+        qEn: 'Which cell organelle is known as the "Powerhouse of the Cell" because it generates ATP?',
+        optionsHi: ['राइबोसोम', 'गॉल्जी उपकरण', 'माइटोकॉन्ड्रिया', 'लाइसोसोम'],
+        optionsEn: ['Ribosome', 'Golgi Apparatus', 'Mitochondria', 'Lysosome'],
+        correct: 2,
+        expHi: 'माइटोकॉन्ड्रिया कोशिकीय श्वसन द्वारा ATP (ऊर्जा मुद्रा) का निर्माण करता है।',
+        expEn: 'Mitochondria produce ATP through cellular respiration and contain their own DNA.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'bio-xylem',
+        topic: 'Biology',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'जाइलम = जल; फ्लोएम = भोजन।',
+        verifiedNoteEn: 'Xylem = water; Phloem = food.',
+        qHi: 'पादपों में जड़ों से पत्तियों तक जल एवं खनिज लवण के परिवहन के लिए कौन-सा ऊतक उत्तरदायी है?',
+        qEn: 'Which plant tissue is responsible for transporting water and minerals from roots to leaves?',
+        optionsHi: ['फ्लोएम', 'जाइलम', 'पैरेन्काइमा', 'कॉलेन्काइमा'],
+        optionsEn: ['Phloem', 'Xylem', 'Parenchyma', 'Collenchyma'],
+        correct: 1,
+        expHi: 'जाइलम (Xylem) जल एवं खनिजों का परिवहन करता है, जबकि फ्लोएम भोजन का परिवहन करता है।',
+        expEn: 'Xylem conducts water and dissolved minerals upward; phloem transports food.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'his-lothal',
+        topic: 'History',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'लोथल (गुजरात) भोगवा नदी के किनारे स्थित बंदरगाह था।',
+        verifiedNoteEn: 'Lothal (Gujarat) on Bhogava river had an ancient dockyard.',
+        qHi: 'सिंधु घाटी सभ्यता के किस स्थल से प्राचीन ‘गोदीवाड़ा’ (बंदरगाह / Dockyard) के प्रमाण मिले हैं?',
+        qEn: 'At which Indus Valley Civilization site was an ancient dockyard discovered?',
+        optionsHi: ['हड़प्पा', 'मोहनजोदड़ो', 'लोथल', 'कालीबंगा'],
+        optionsEn: ['Harappa', 'Mohenjo-daro', 'Lothal', 'Kalibangan'],
+        correct: 2,
+        expHi: 'गुजरात स्थित लोथल एक प्रमुख बंदरगाह नगर था जहाँ विशाल गोदीवाड़ा (Dockyard) मिला है।',
+        expEn: 'Lothal in Gujarat was a major port town featuring a large brick dockyard.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'his-brahmo',
+        topic: 'History',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'स्थापना वर्ष: 1828, कलकत्ता।',
+        verifiedNoteEn: 'Founded in 1828 at Calcutta.',
+        qHi: 'वर्ष 1828 में ‘ब्रह्म समाज’ की स्थापना किसने की थी?',
+        qEn: 'Who founded the Brahmo Samaj in 1828?',
+        optionsHi: ['स्वामी दयानंद सरस्वती', 'राजा राममोहन राय', 'स्वामी विवेकानंद', 'ज्योतिराव फुले'],
+        optionsEn: ['Swami Dayananda Saraswati', 'Raja Ram Mohan Roy', 'Swami Vivekananda', 'Jyotirao Phule'],
+        correct: 1,
+        expHi: 'राजा राममोहन राय ने 1828 में कलकत्ता में ब्रह्म समाज की स्थापना की थी।',
+        expEn: 'Raja Ram Mohan Roy established the Brahmo Samaj in 1828 in Calcutta.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'his-vpa',
+        topic: 'History',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'लॉर्ड लिटन (1878) ने लागू किया; लॉर्ड रिपन (1882) ने रद्द किया।',
+        verifiedNoteEn: 'Enacted by Lord Lytton (1878); repealed by Lord Ripon (1882).',
+        qHi: 'वर्नाक्यूलर प्रेस एक्ट (1878) किस वायसराय के कार्यकाल में लागू किया गया था?',
+        qEn: 'During the tenure of which Viceroy was the Vernacular Press Act (1878) enacted?',
+        optionsHi: ['लॉर्ड कर्ज़न', 'लॉर्ड लिटन', 'लॉर्ड डलहौज़ी', 'लॉर्ड मिंटो'],
+        optionsEn: ['Lord Curzon', 'Lord Lytton', 'Lord Dalhousie', 'Lord Minto'],
+        correct: 1,
+        expHi: 'लॉर्ड लिटन ने 1878 में वर्नाक्यूलर प्रेस एक्ट लागू किया था, जिसे बाद में लॉर्ड रिपन ने निरस्त कर दिया।',
+        expEn: 'Lord Lytton enacted the Vernacular Press Act in 1878; Lord Ripon later repealed it in 1882.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'his-amara',
+        topic: 'History',
+        examTags: ['RRB NTPC Graduate', 'SSC CGL', 'SSC CPO'],
+        verifiedNoteHi: 'विजयनगर साम्राज्य की सैन्य-राजस्व प्रणाली।',
+        verifiedNoteEn: 'Military-revenue system of Vijayanagara Empire.',
+        qHi: 'विजयनगर साम्राज्य की ‘अमरनायक प्रणाली’ में अमरनायक मुख्यतः कौन थे?',
+        qEn: 'In the Vijayanagara Empire, what were Amaranayakas primarily?',
+        optionsHi: ['मंदिर पुजारी', 'सैन्य कमांडर/भू-धारक', 'बंदरगाह अधिकारी', 'टकसाल प्रमुख'],
+        optionsEn: ['Temple priests', 'Military commanders / landholders', 'Port officials', 'Royal mint heads'],
+        correct: 1,
+        expHi: 'अमरनायक सैन्य कमांडर थे जिन्हें शासन के लिए भू-क्षेत्र (अमरम) दिए जाते थे और वे राजस्व वसूलकर सेना रखते थे।',
+        expEn: 'Amaranayakas were military commanders given territories to govern and collect revenue to maintain troops.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'geo-zojila',
+        topic: 'Geography',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'श्रीनगर (कश्मीर घाटी) को लेह (लद्दाख) से जोड़ता है।',
+        verifiedNoteEn: 'Connects Srinagar (Kashmir) to Leh (Ladakh).',
+        qHi: 'कौन-सा पर्वतीय दर्रा श्रीनगर (कश्मीर घाटी) को लेह (लद्दाख) से जोड़ता है?',
+        qEn: 'Which mountain pass connects Srinagar (Kashmir Valley) to Leh (Ladakh)?',
+        optionsHi: ['नाथू ला', 'ज़ोजिला दर्रा', 'रोहतांग दर्रा', 'शिपकी ला'],
+        optionsEn: ['Nathu La', 'Zoji La', 'Rohtang Pass', 'Shipki La'],
+        correct: 1,
+        expHi: 'ज़ोजिला दर्रा हिमालय में स्थित एक महत्वपूर्ण दर्रा है जो कश्मीर घाटी को लद्दाख से जोड़ता है।',
+        expEn: 'Zoji La is a high mountain pass in the Himalayas linking Srinagar and Leh.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'geo-palghat',
+        topic: 'Geography',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'केरल और तमिलनाडु के बीच स्थित।',
+        verifiedNoteEn: 'Lies between Kerala and Tamil Nadu.',
+        qHi: 'पालघाट दर्रा (Palghat Gap) किन दो पहाड़ी श्रृंखलाओं के मध्य स्थित है?',
+        qEn: 'Between which two hill ranges is the Palghat Gap (Palakkad Gap) located?',
+        optionsHi: ['विंध्य और सतपुड़ा', 'नीलगिरि और अन्नामलाई', 'सतपुड़ा और अजंता', 'गारो और खासी'],
+        optionsEn: ['Vindhya and Satpura', 'Nilgiri and Anaimalai', 'Satpura and Ajanta', 'Garo and Khasi'],
+        correct: 1,
+        expHi: 'पालघाट दर्रा नीलगिरि (उत्तर) और अन्नामलाई (दक्षिण) पहाड़ियों के बीच स्थित है।',
+        expEn: 'The Palghat Gap lies between the Nilgiri Hills to the north and Anaimalai Hills to the south.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'geo-chambal',
+        topic: 'Geography',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'अवनालिका अपरदन (Gully Erosion) = चंबल के बीहड़।',
+        verifiedNoteEn: 'Gully erosion creates badlands/ravines in Chambal Basin.',
+        qHi: 'भारत में ‘अवनालिका अपरदन (Gully Erosion)’ के लिए कौन-सा बेसिन सर्वाधिक प्रसिद्ध है?',
+        qEn: 'Which basin in India is most famous for extensive Gully Erosion (ravines)?',
+        optionsHi: ['सुंदरबन डेल्टा', 'चंबल बेसिन', 'कच्छ का रण', 'ब्रह्मपुत्र घाटी'],
+        optionsEn: ['Sundarbans Delta', 'Chambal Basin', 'Rann of Kutch', 'Brahmaputra Valley'],
+        correct: 1,
+        expHi: 'चंबल बेसिन अपने गहरे बीहड़ों (Ravines) के लिए प्रसिद्ध है जो अवनालिका अपरदन का प्रमुख उदाहरण हैं।',
+        expEn: 'The Chambal Basin is renowned for its badlands and ravines formed by intense gully erosion.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'eco-mpc',
+        topic: 'Economics',
+        examTags: ['RRB NTPC Graduate', 'SSC CGL', 'SSC CPO', 'SSC CHSL'],
+        verifiedNoteHi: 'कुल 6 सदस्य: 3 RBI से और 3 सरकार द्वारा नामित।',
+        verifiedNoteEn: 'Total 6 members: 3 from RBI & 3 govt nominees.',
+        qHi: 'RBI की मौद्रिक नीति समिति (MPC) में कुल कितने सदस्य होते हैं?',
+        qEn: 'How many total members are there in RBI’s Monetary Policy Committee (MPC)?',
+        optionsHi: ['4 सदस्य', '5 सदस्य', '6 सदस्य', '8 सदस्य'],
+        optionsEn: ['4 members', '5 members', '6 members', '8 members'],
+        correct: 2,
+        expHi: 'मौद्रिक नीति समिति (MPC) में 6 सदस्य होते हैं—3 RBI के अधिकारी और 3 केंद्र सरकार द्वारा नियुक्त बाहरी सदस्य।',
+        expEn: 'The MPC consists of 6 members: 3 officials from the RBI and 3 external members appointed by the Government.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'stk-chenab',
+        topic: 'Static GK',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'विश्व का सबसे ऊँचा रेलवे आर्च ब्रिज।',
+        verifiedNoteEn: 'World’s highest railway arch bridge.',
+        qHi: 'विश्व का सबसे ऊँचा रेलवे आर्च ब्रिज ‘चिनाब रेल ब्रिज’ कहाँ स्थित है?',
+        qEn: 'Where is the world’s highest railway arch bridge, the Chenab Rail Bridge, located?',
+        optionsHi: ['हिमाचल प्रदेश', 'जम्मू और कश्मीर', 'उत्तराखंड', 'अरुणाचल प्रदेश'],
+        optionsEn: ['Himachal Pradesh', 'Jammu & Kashmir', 'Uttarakhand', 'Arunachal Pradesh'],
+        correct: 1,
+        expHi: 'चिनाब रेल ब्रिज जम्मू और कश्मीर में उधमपुर–श्रीनगर–बारामूला रेल लिंक परियोजना का हिस्सा है।',
+        expEn: 'The Chenab Rail Bridge is situated in Jammu & Kashmir as part of the Udhampur–Srinagar–Baramulla Rail Link.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'math-train',
+        topic: 'Maths (Basic)',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'चाल = 240/16 = 15 m/s; समय = 600/15 = 40 s।',
+        verifiedNoteEn: 'Speed = 240/16 = 15 m/s; Time = 600/15 = 40 s.',
+        qHi: '240 मीटर लंबी ट्रेन एक खंभे को 16 सेकंड में पार करती है। 360 मीटर लंबे प्लेटफॉर्म को पार करने में कितना समय लगेगा?',
+        qEn: 'A 240 m long train passes a pole in 16 seconds. How long will it take to cross a 360 m long platform?',
+        optionsHi: ['32 सेकंड', '36 सेकंड', '40 सेकंड', '45 सेकंड'],
+        optionsEn: ['32 seconds', '36 seconds', '40 seconds', '45 seconds'],
+        correct: 2,
+        expHi: 'चाल = 240 / 16 = 15 मीटर/सेकंड। कुल दूरी = 240 + 360 = 600 मीटर। समय = 600 / 15 = 40 सेकंड।',
+        expEn: 'Speed = 240/16 = 15 m/s. Total distance = 240 + 360 = 600 m. Time = 600/15 = 40 seconds.',
+        source: 'Verified PYQ Pattern'
+      },
+      {
+        id: 'rsn-code',
+        topic: 'Reasoning (Basic)',
+        examTags: ALL_EXAMS,
+        verifiedNoteHi: 'प्रत्येक अक्षर में +1 की वृद्धि।',
+        verifiedNoteEn: 'Each letter shifts forward by +1.',
+        qHi: 'यदि किसी निश्चित कूट भाषा में ‘TRAIN’ को ‘USBJO’ लिखा जाता है, तो ‘METRO’ को क्या लिखा जाएगा?',
+        qEn: 'In a certain code language, if "TRAIN" is written as "USBJO", how will "METRO" be written?',
+        optionsHi: ['NFUSP', 'NFUQP', 'NGUSP', 'MFTSP'],
+        optionsEn: ['NFUSP', 'NFUQP', 'NGUSP', 'MFTSP'],
+        correct: 0,
+        expHi: 'हर अक्षर को +1 आगे बढ़ाया गया है: M→N, E→F, T→U, R→S, O→P = NFUSP।',
+        expEn: 'Each letter shifts by +1: M→N, E→F, T→U, R→S, O→P, giving NFUSP.',
+        source: 'Verified PYQ Pattern'
+      }
+    ];
+
+    // =========================================================================
+    // Application State & Persistence
+    // =========================================================================
+    function getScoring(exam) {
+      if (exam.startsWith('RRB')) return { pos: 1, neg: 1 / 3, labelHi: '+1 सही, -1/3 गलत', labelEn: '+1 Right, -1/3 Wrong' };
+      return { pos: 2, neg: 0.5, labelHi: '+2 सही, -0.5 गलत', labelEn: '+2 Right, -0.5 Wrong' };
+    }
+
+    function getStagesForExam(exam) {
+      return exam.startsWith('RRB') ? ['CBT-1', 'CBT-2'] : ['Tier-1', 'Tier-2'];
+    }
+
+    const DEFAULT_STATE = {
+      lang: 'hi',
+      settings: {
+        exam: 'RRB NTPC Graduate',
+        stage: 'CBT-1',
+        mode: 'upcoming2026',
+        count: 20,
+        timerMin: 20,
+        examDate: '2026-12-23',
+        selectedTopics: ['all']
+      },
+      questions: QUESTION_BANK.slice(0, 20),
+      cycledWarning: false,
+      currentIndex: 0,
+      answers: {},
+      reviewed: {},
+      questionTimes: {},
+      submitted: false,
+      secondsLeft: 20 * 60,
+      timerPaused: false,
+      reviewFilter: 'all',
+      activeView: 'setup'
+    };
+
+    let state = loadJSON(STORAGE_KEY, DEFAULT_STATE);
+    if (typeof state.timerPaused !== 'boolean') state.timerPaused = false;
+    let historyList = loadJSON(HISTORY_KEY, []);
+    let timerInterval = null;
+    let qStartMs = Date.now();
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return structuredClone(fallback);
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(fallback)) return Array.isArray(parsed) ? parsed : [];
+        return {
+          ...structuredClone(fallback),
+          ...parsed,
+          settings: { ...fallback.settings, ...(parsed.settings || {}) }
+        };
+      } catch {
+        return structuredClone(fallback);
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function saveHistory() {
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(historyList)); } catch {}
+    }
+
+    function showToast(msg, tone = 'info') {
+      const banner = document.getElementById('toastBanner');
+      const text = document.getElementById('toastText');
+      banner.className = 'rounded-xl px-3.5 py-2.5 text-xs sm:text-sm border flex items-center justify-between gap-3 ' + (
+        tone === 'success' ? 'bg-emerald-950/75 border-emerald-500/40 text-emerald-200'
+          : tone === 'warn' ? 'bg-amber-950/75 border-amber-500/40 text-amber-200'
+          : 'bg-indigo-950/75 border-indigo-500/40 text-indigo-200'
+      );
+      text.textContent = msg;
+      banner.classList.remove('hidden');
+    }
+
+    function flushTime() {
+      if (state.submitted || state.activeView !== 'test' || state.timerPaused) {
+        qStartMs = Date.now();
+        return;
+      }
+      const q = state.questions[state.currentIndex];
+      if (!q) return;
+      const elapsed = Math.max(0, Math.round((Date.now() - qStartMs) / 1000));
+      if (elapsed > 0) state.questionTimes[q.id] = (state.questionTimes[q.id] || 0) + elapsed;
+      qStartMs = Date.now();
+    }
+
+    function getTopicLabel(topicId) {
+      const found = ALL_TOPICS.find((t) => t.id === topicId);
+      if (!found) return topicId;
+      return state.lang === 'hi' ? found.hi : found.en;
+    }
+
+    // =========================================================================
+    // Date-Window Analyzer (Anchored to Dec 21, 2026)
+    // =========================================================================
+    function renderDateAnalyzer() {
+      const card = document.getElementById('dateAnalyzerCard');
+      const targetStr = state.settings.examDate || '2026-12-23';
+      const targetDate = new Date(targetStr + 'T00:00:00');
+      const diffDays = Math.round((targetDate - TODAY_ANCHOR) / (1000 * 60 * 60 * 24));
+      const lockStart = new Date(targetDate.getTime() - 14 * 86400000);
+      const fmt = (d) => d.toLocaleDateString(state.lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+      if (state.lang === 'hi') {
+        card.innerHTML = `
+          <div class="font-bold text-sky-300 flex items-center justify-between gap-2">
+            <span>📅 करंट अफेयर्स डेट-विंडो (आज: 21 दिसम्बर 2026)</span>
+            <span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200">${diffDays >= 0 ? `${diffDays} दिन शेष` : 'पिछली तिथि'}</span>
+          </div>
+          <p class="text-slate-200 leading-relaxed">
+            <strong>पेपर लॉक (10–14 दिन):</strong> ${fmt(lockStart)} से ${fmt(targetDate)} के बीच की खबरें सामान्यतः बाहर रखी जाती हैं।
+          </p>
+          <p class="text-emerald-200 leading-relaxed">
+            <strong>सुरक्षित विंडो:</strong> फ़रवरी 2026 से नवम्बर 2026 (और दिसम्बर के आरंभ) तक के प्रश्न सबसे अधिक संभावित हैं।
+          </p>
+        `;
+      } else {
+        card.innerHTML = `
+          <div class="font-bold text-sky-300 flex items-center justify-between gap-2">
+            <span>📅 Current Affairs Date-Window (Today: Dec 21, 2026)</span>
+            <span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200">${diffDays >= 0 ? `${diffDays} days left` : 'Past date'}</span>
+          </div>
+          <p class="text-slate-200 leading-relaxed">
+            <strong>Paper Lock (10–14 days):</strong> Events between ${fmt(lockStart)} and ${fmt(targetDate)} are typically excluded.
+          </p>
+          <p class="text-emerald-200 leading-relaxed">
+            <strong>Safe Window:</strong> Feb–Nov 2026 (plus early Dec 2026) carries the highest exam relevance.
+          </p>
+        `;
+      }
+    }
+
+    function renderStageOptions() {
+      const stageSel = document.getElementById('stageSelect');
+      const stages = getStagesForExam(state.settings.exam);
+      if (!stages.includes(state.settings.stage)) state.settings.stage = stages[0];
+      stageSel.innerHTML = stages.map((s) => `<option value="${s}" ${s === state.settings.stage ? 'selected' : ''}>${s}</option>`).join('');
+    }
+
+    function renderTopicChips() {
+      const container = document.getElementById('topicChipsContainer');
+      const sel = state.settings.selectedTopics || ['all'];
+      container.innerHTML = ALL_TOPICS.map((t) => {
+        const active = sel.includes(t.id);
+        return `
+          <button type="button" data-topic="${t.id}" class="px-3 py-1.5 rounded-full text-xs font-medium border transition ${
+            active
+              ? 'bg-indigo-600 text-white border-indigo-400 shadow-sm'
+              : 'bg-studio-bg text-slate-300 border-studio-border hover:border-indigo-400/60'
+          }">
+            ${state.lang === 'hi' ? t.hi : t.en}
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('selectedTopicsCount').textContent = sel.includes('all')
+        ? (state.lang === 'hi' ? 'सभी टॉपिक शामिल' : 'All topics selected')
+        : `${sel.length} ${state.lang === 'hi' ? 'चयनित' : 'selected'}`;
+
+      container.querySelectorAll('[data-topic]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.topic;
+          if (id === 'all') {
+            state.settings.selectedTopics = ['all'];
+          } else {
+            let next = (state.settings.selectedTopics || []).filter((x) => x !== 'all');
+            if (next.includes(id)) next = next.filter((x) => x !== id);
+            else next.push(id);
+            state.settings.selectedTopics = next.length ? next : ['all'];
+          }
+          saveState();
+          renderTopicChips();
+        });
+      });
+    }
+
+    // =========================================================================
+    // Instant Bilingual Translation
+    // =========================================================================
+    function applyLanguage() {
+      const d = UI[state.lang];
+      const sc = getScoring(state.settings.exam);
+      document.documentElement.lang = state.lang;
+
+      document.getElementById('verifiedHeaderBadge').textContent = d.verifiedBadge;
+      document.getElementById('headerSubtitle').textContent = `${state.settings.exam} • ${state.settings.stage} • ${state.lang === 'hi' ? 'हिंदी' : 'English'}`;
+      document.getElementById('langToggleBtn').textContent = state.lang === 'hi' ? 'हिं → EN' : 'EN → हिं';
+
+      document.getElementById('heroTag').textContent = d.heroTag;
+      document.getElementById('scoringFormulaBadge').textContent = state.lang === 'hi' ? sc.labelHi : sc.labelEn;
+      document.getElementById('setupHeading').textContent = d.setupHeading;
+      document.getElementById('setupSubheading').textContent = d.setupSubheading;
+
+      document.getElementById('lblExam').textContent = d.lblExam;
+      document.getElementById('lblStage').textContent = d.lblStage;
+      document.getElementById('lblMode').textContent = d.lblMode;
+      document.getElementById('lblCount').textContent = d.lblCount;
+      document.getElementById('lblTimer').textContent = d.lblTimer;
+      document.getElementById('lblExamDate').textContent = d.lblExamDate;
+      document.getElementById('lblTopics').textContent = d.lblTopics;
+
+      document.getElementById('startNewTestBtn').textContent = d.startNewTestBtn;
+      document.getElementById('remedialSetupBtn').textContent = d.remedialBtn;
+      document.getElementById('resumeTestBtn').textContent = d.resumeTestBtn;
+      updateTimerButtonUI();
+
+      document.getElementById('navTitleLabel').textContent = d.navTitleLabel;
+      document.getElementById('prevBtn').textContent = d.prev;
+      document.getElementById('nextBtn').textContent = d.next;
+      document.getElementById('clearBtn').textContent = d.clearResp;
+      document.getElementById('submitBtn').textContent = state.submitted ? d.viewReview : d.submit;
+
+      document.getElementById('reviewTitle').textContent = d.reviewTitle;
+      document.getElementById('reviewSubtitle').textContent = state.lang === 'hi' ? sc.labelHi : sc.labelEn;
+      document.getElementById('lblNet').textContent = d.lblNet;
+      document.getElementById('lblRight').textContent = d.lblRight;
+      document.getElementById('lblWrong').textContent = d.lblWrong;
+      document.getElementById('lblSkipped').textContent = d.lblSkipped;
+      document.getElementById('lblPenalty').textContent = d.lblPenalty;
+
+      document.getElementById('analyticsTitle').textContent = d.analyticsTitle;
+      document.getElementById('analyticsSubtitle').textContent = d.analyticsSubtitle;
+      document.getElementById('remedialAnalyticsBtn').textContent = d.remedialBtn;
+      document.getElementById('sampleHistoryBtn').textContent = d.sampleBtn;
+      document.getElementById('exportBackupBtn').textContent = d.exportBtn;
+      document.getElementById('importBackupLabel').textContent = d.importBtn;
+      document.getElementById('clearHistoryBtn').textContent = d.clearHistoryBtn;
+      document.getElementById('lblTotalTests').textContent = d.lblTotalTests;
+      document.getElementById('lblOverallAcc').textContent = d.lblOverallAcc;
+      document.getElementById('lblAvgTime').textContent = d.lblAvgTime;
+      document.getElementById('lblSillyMistakes').textContent = d.lblSillyMistakes;
+      document.getElementById('lblTimeKillers').textContent = d.lblTimeKillers;
+      document.getElementById('patternHeading').textContent = d.patternHeading;
+      document.getElementById('topicMasteryHeading').textContent = d.topicMasteryHeading;
+      document.getElementById('historyHeading').textContent = d.historyHeading;
+      document.getElementById('topicLegendBadges').innerHTML = `
+        <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${d.strong}</span>
+        <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">${d.average}</span>
+        <span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">${d.weak}</span>
+      `;
+
+      document.querySelectorAll('[data-nav-label]').forEach((el) => {
+        el.textContent = d.nav[el.dataset.navLabel];
+      });
+
+      renderDateAnalyzer();
+      renderTopicChips();
+      renderTest();
+      if (state.activeView === 'review') renderReview();
+      if (state.activeView === 'analytics') renderAnalytics();
+    }
+
+    function switchView(viewName) {
+      flushTime();
+      state.activeView = viewName;
+      qStartMs = Date.now();
+      saveState();
+
+      const map = { setup: 'viewSetup', test: 'viewTest', review: 'viewReview', analytics: 'viewAnalytics' };
+      Object.values(map).forEach((id) => document.getElementById(id).classList.add('hidden'));
+      document.getElementById(map[viewName] || 'viewSetup').classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const active = btn.dataset.nav === viewName;
+        btn.className = 'nav-btn flex flex-col items-center justify-center py-2 rounded-xl text-xs font-medium transition ' + (
+          active ? 'text-indigo-300 bg-indigo-500/15' : 'text-slate-400 hover:text-white'
+        );
+      });
+
+      if (viewName === 'test') renderTest();
+      if (viewName === 'review') renderReview();
+      if (viewName === 'analytics') renderAnalytics();
+    }
+
+    // =========================================================================
+    // Test & Remedial Set Generation
+    // =========================================================================
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function buildQuestionsFromTopics(topicIds, desiredCount, mode) {
+      let pool = QUESTION_BANK.filter((q) => topicIds.includes('all') || topicIds.includes(q.topic));
+      if (!pool.length) pool = [...QUESTION_BANK];
+
+      if (mode === 'upcoming2026') {
+        const highYield = pool.filter((q) => q.source.includes('2026'));
+        const others = pool.filter((q) => !q.source.includes('2026'));
+        pool = [...shuffleArray(highYield), ...shuffleArray(others)];
+      } else {
+        pool = shuffleArray(pool);
+      }
+
+      const cycled = desiredCount > pool.length;
+      const out = [];
+      for (let i = 0; i < desiredCount; i++) {
+        const base = pool[i % pool.length];
+        out.push({ ...base, id: `${base.id}_q${i + 1}_${Date.now()}` });
+      }
+      return { questions: out, cycled };
+    }
+
+    function startNewTest() {
+      const d = UI[state.lang];
+      state.settings.exam = document.getElementById('examSelect').value;
+      state.settings.stage = document.getElementById('stageSelect').value;
+      state.settings.mode = document.getElementById('modeSelect').value;
+      state.settings.count = Number(document.getElementById('countSelect').value);
+      state.settings.timerMin = Number(document.getElementById('timerSelect').value);
+      state.settings.examDate = document.getElementById('examDateInput').value || '2026-12-23';
+
+      const selTopics = state.settings.selectedTopics || ['all'];
+      const { questions, cycled } = buildQuestionsFromTopics(selTopics, state.settings.count, state.settings.mode);
+
+      state.questions = questions;
+      state.cycledWarning = cycled;
+      state.currentIndex = 0;
+      state.answers = {};
+      state.reviewed = {};
+      state.questionTimes = {};
+      state.submitted = false;
+      state.secondsLeft = state.settings.timerMin * 60;
+      state.timerPaused = false;
+      state.reviewFilter = 'all';
+      qStartMs = Date.now();
+      saveState();
+
+      applyLanguage();
+      switchView('test');
+      if (cycled) showToast(d.cycledNote, 'warn');
+      else showToast(state.lang === 'hi' ? `${state.settings.count} सत्यापित प्रश्नों का टेस्ट शुरू हुआ!` : `Mock test started with ${state.settings.count} verified questions!`, 'success');
+    }
+
+    function getWeakTopicsFromHistory() {
+      const tMap = {};
+      historyList.forEach((h) => {
+        (h.records || []).forEach((r) => {
+          if (!tMap[r.topic]) tMap[r.topic] = { right: 0, wrong: 0, skipped: 0, total: 0 };
+          tMap[r.topic].total++;
+          tMap[r.topic][r.status]++;
+        });
+      });
+      return Object.entries(tMap)
+        .map(([topic, s]) => {
+          const att = s.right + s.wrong;
+          const acc = att ? (s.right / att) * 100 : 0;
+          return { topic, acc, skipRate: s.total ? s.skipped / s.total : 0 };
+        })
+        .filter((t) => t.acc < 60 || t.skipRate >= 0.4)
+        .sort((a, b) => a.acc - b.acc)
+        .slice(0, 3)
+        .map((t) => t.topic);
+    }
+
+    function startRemedialSet() {
+      const weakTopics = getWeakTopicsFromHistory();
+      const topicsToUse = weakTopics.length ? weakTopics : ['Polity/Constitution', 'Current Affairs 2026', 'Economics'];
+      const count = 15;
+      const { questions, cycled } = buildQuestionsFromTopics(topicsToUse, count, 'upcoming2026');
+
+      state.settings.selectedTopics = topicsToUse;
+      state.questions = questions;
+      state.cycledWarning = cycled;
+      state.currentIndex = 0;
+      state.answers = {};
+      state.reviewed = {};
+      state.questionTimes = {};
+      state.submitted = false;
+      state.secondsLeft = 15 * 60;
+      state.timerPaused = false;
+      state.reviewFilter = 'all';
+      qStartMs = Date.now();
+      saveState();
+
+      applyLanguage();
+      switchView('test');
+      const labels = topicsToUse.map(getTopicLabel).join(', ');
+      showToast(
+        state.lang === 'hi'
+          ? `रिमेडियल सेट शुरू (${labels}) — 15 प्रश्न`
+          : `Remedial set started (${labels}) — 15 questions`,
+        'success'
+      );
+    }
+
+    // =========================================================================
+    // Scoring, Navigator & Single-Choice Radio Renderer
+    // =========================================================================
+    function computeScore() {
+      const sc = getScoring(state.settings.exam);
+      let right = 0, wrong = 0, left = 0;
+      state.questions.forEach((q) => {
+        const ans = state.answers[q.id];
+        if (ans === undefined || ans === null) left++;
+        else if (ans === q.correct) right++;
+        else wrong++;
+      });
+      const penalty = wrong * sc.neg;
+      const net = (right * sc.pos) - penalty;
+      return { right, wrong, left, penalty, net, sc };
+    }
+
+    function getTimeBadge(sec) {
+      const d = UI[state.lang];
+      if (sec <= 20) return { label: d.fast, cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
+      if (sec <= 45) return { label: d.balanced, cls: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30' };
+      return { label: d.slow, cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' };
+    }
+
+    function renderMiniNav() {
+      const d = UI[state.lang];
+      const legend = document.getElementById('navLegend');
+      legend.innerHTML = state.submitted
+        ? `<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></i>${d.right}</span>
+           <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-rose-500"></i>${d.wrong}</span>
+           <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-slate-600"></i>${d.skipped}</span>`
+        : `<span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-indigo-600"></i>${d.answered}</span>
+           <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-amber-500"></i>${d.reviewTag}</span>
+           <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-slate-700"></i>${d.unanswered}</span>`;
+
+      const grid = document.getElementById('miniNavGrid');
+      grid.innerHTML = '';
+      state.questions.forEach((q, idx) => {
+        const isCurrent = idx === state.currentIndex;
+        const ans = state.answers[q.id];
+        const isRev = !!state.reviewed[q.id];
+        let cls = 'bg-slate-700/80 text-slate-200 border-slate-600';
+        if (state.submitted) {
+          cls = ans === undefined ? 'bg-slate-700 text-slate-300 border-slate-500'
+            : ans === q.correct ? 'bg-emerald-600 text-white border-emerald-400'
+            : 'bg-rose-600 text-white border-rose-400';
+        } else if (isRev) {
+          cls = 'bg-amber-500 text-slate-950 border-amber-300 font-bold';
+        } else if (ans !== undefined) {
+          cls = 'bg-indigo-600 text-white border-indigo-400';
+        }
+        const ring = isCurrent ? 'ring-2 ring-white ring-offset-1 ring-offset-studio-card' : '';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = idx + 1;
+        btn.className = `h-8 rounded-lg border text-xs font-semibold transition ${cls} ${ring}`;
+        btn.addEventListener('click', () => {
+          flushTime();
+          state.currentIndex = idx;
+          qStartMs = Date.now();
+          saveState();
+          renderTest();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderTest() {
+      const d = UI[state.lang];
+      const sc = getScoring(state.settings.exam);
+      const q = state.questions[state.currentIndex];
+      if (!q) return;
+
+      document.getElementById('badgeExam').textContent = state.settings.exam;
+      document.getElementById('badgeStageMode').textContent = `${state.settings.stage} • ${state.settings.mode === 'pyq' ? 'PYQ' : 'Upcoming 2026'}`;
+      document.getElementById('badgeScoring').textContent = state.lang === 'hi' ? sc.labelHi : sc.labelEn;
+
+      const answeredCount = state.questions.filter((item) => state.answers[item.id] !== undefined).length;
+      document.getElementById('progressText').textContent = `${d.solved}: ${answeredCount} / ${state.questions.length}`;
+
+      document.getElementById('qNumberBadge').textContent = `Q ${state.currentIndex + 1} / ${state.questions.length}`;
+      document.getElementById('qTopicBadge').textContent = getTopicLabel(q.topic);
+      document.getElementById('qTimeLiveBadge').textContent = `${state.questionTimes[q.id] || 0}s`;
+      document.getElementById('qVerifiedBadge').textContent = d.verifiedBadge;
+      document.getElementById('qTextMain').textContent = state.lang === 'hi' ? q.qHi : q.qEn;
+      document.getElementById('qSourceLine').textContent = `${d.sourceLabel}: ${q.source}`;
+
+      const options = state.lang === 'hi' ? q.optionsHi : q.optionsEn;
+      const labels = ['A', 'B', 'C', 'D'];
+      const selected = state.answers[q.id];
+      const optBox = document.getElementById('optionsContainer');
+      optBox.innerHTML = '';
+
+      options.forEach((optText, optIdx) => {
+        const isChecked = selected === optIdx;
+        let stateCls = '';
+        if (state.submitted) {
+          if (optIdx === q.correct) stateCls = 'border-emerald-500 bg-emerald-950/45';
+          else if (isChecked && optIdx !== q.correct) stateCls = 'border-rose-500 bg-rose-950/45';
+        }
+        const label = document.createElement('label');
+        label.className = 'radio-card block cursor-pointer';
+        label.innerHTML = `
+          <input type="radio" name="strict_q_${q.id}" value="${optIdx}" ${isChecked ? 'checked' : ''} class="sr-only" />
+          <div class="radio-surface rounded-xl border border-studio-border bg-studio-bg/85 hover:border-indigo-400/70 px-3.5 py-3 flex items-start gap-3 transition ${stateCls}">
+            <span class="w-6 h-6 rounded-full border border-slate-500 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${isChecked ? 'bg-indigo-500 border-indigo-400 text-white' : 'text-slate-300'}">${labels[optIdx]}</span>
+            <span class="text-sm text-white font-medium leading-snug">${optText}</span>
+          </div>
+        `;
+        label.querySelector('input').addEventListener('change', () => {
+          state.answers[q.id] = optIdx;
+          saveState();
+          renderTest();
+        });
+        optBox.appendChild(label);
+      });
+
+      const expBox = document.getElementById('inlineExplanation');
+      if (state.submitted) {
+        const isRight = selected === q.correct;
+        const tSec = state.questionTimes[q.id] || 0;
+        const tBadge = getTimeBadge(tSec);
+        expBox.className = 'rounded-xl p-3.5 border text-xs sm:text-sm space-y-1.5 ' + (
+          isRight ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-100' : 'bg-rose-950/40 border-rose-500/40 text-rose-100'
+        );
+        expBox.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 font-semibold">
+            <span>${isRight ? '✓ ' + d.right : '✕ ' + d.wrong} — ${d.correctAns}: (${labels[q.correct]}) ${options[q.correct]}</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full border ${tBadge.cls}">${tSec}s • ${tBadge.label}</span>
+          </div>
+          <p class="leading-relaxed opacity-95">${state.lang === 'hi' ? q.expHi : q.expEn}</p>
+          ${!isRight ? `<p class="text-xs text-amber-200"><strong>${d.verifiedNoteLabel}:</strong> ${state.lang === 'hi' ? q.verifiedNoteHi : q.verifiedNoteEn}</p>` : ''}
+        `;
+        expBox.classList.remove('hidden');
+      } else {
+        expBox.classList.add('hidden');
+      }
+
+      document.getElementById('reviewBtn').textContent = state.reviewed[q.id] ? d.unmarkReview : d.markReview;
+      document.getElementById('submitBtn').textContent = state.submitted ? d.viewReview : d.submit;
+      renderMiniNav();
+    }
+
+    // =========================================================================
+    // Testbook-Style Review Renderer
+    // =========================================================================
+    function renderReview() {
+      const d = UI[state.lang];
+      const { right, wrong, left, penalty, net, sc } = computeScore();
+      document.getElementById('metricNet').textContent = net.toFixed(2);
+      document.getElementById('metricRight').textContent = right;
+      document.getElementById('metricWrong').textContent = wrong;
+      document.getElementById('metricLeft').textContent = left;
+      document.getElementById('metricPenalty').textContent = `-${penalty.toFixed(2)}`;
+
+      const filters = [
+        ['all', d.all],
+        ['wrong', d.wrong],
+        ['skipped', d.skipped],
+        ['right', d.right],
+        ['slowest', d.slowest]
+      ];
+      const filterBar = document.getElementById('reviewFilterBar');
+      filterBar.innerHTML = filters.map(([k, lbl]) => `
+        <button data-rf="${k}" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-medium border transition ${
+          state.reviewFilter === k ? 'bg-indigo-600 text-white border-indigo-400' : 'bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-700'
+        }">${lbl}</button>
+      `).join('');
+      filterBar.querySelectorAll('[data-rf]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.reviewFilter = btn.dataset.rf;
+          renderReview();
+        });
+      });
+
+      const totalTime = state.questions.reduce((acc, q) => acc + (state.questionTimes[q.id] || 0), 0);
+      const avgTime = state.questions.length ? Math.round(totalTime / state.questions.length) : 0;
+      document.getElementById('reviewTimeStrip').innerHTML = `
+        <span>${state.lang === 'hi' ? 'कुल समय' : 'Total Time'}: <strong class="text-white">${totalTime}s</strong></span>
+        <span>${d.lblAvgTime}: <strong class="text-indigo-300">${avgTime}s</strong></span>
+        <span>${state.lang === 'hi' ? sc.labelHi : sc.labelEn}</span>
+      `;
+
+      let items = state.questions.map((q, idx) => ({ q, idx, ans: state.answers[q.id], t: state.questionTimes[q.id] || 0 }));
+      if (state.reviewFilter === 'wrong') items = items.filter((x) => x.ans !== undefined && x.ans !== x.q.correct);
+      else if (state.reviewFilter === 'skipped') items = items.filter((x) => x.ans === undefined || x.ans === null);
+      else if (state.reviewFilter === 'right') items = items.filter((x) => x.ans === x.q.correct);
+      else if (state.reviewFilter === 'slowest') items = items.filter((x) => x.t > 30).sort((a, b) => b.t - a.t);
+
+      const list = document.getElementById('reviewList');
+      if (!items.length) {
+        list.innerHTML = `<div class="rounded-xl bg-studio-bg border border-studio-border p-4 text-xs sm:text-sm text-emerald-300">${d.noItemsFilter}</div>`;
+        return;
+      }
+
+      const labels = ['A', 'B', 'C', 'D'];
+      list.innerHTML = items.map(({ q, idx, ans, t }) => {
+        const isSkip = ans === undefined || ans === null;
+        const isRight = ans === q.correct;
+        const tBadge = getTimeBadge(t);
+        const opts = state.lang === 'hi' ? q.optionsHi : q.optionsEn;
+        return `
+          <div class="rounded-xl bg-studio-bg border p-4 space-y-2 ${isRight ? 'border-emerald-500/40' : isSkip ? 'border-slate-700' : 'border-rose-500/40'}">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-bold text-white">Q${idx + 1} • ${getTopicLabel(q.topic)}</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px]">${d.verifiedBadge}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full border text-[10px] ${tBadge.cls}">${t}s • ${tBadge.label}</span>
+                <span class="px-2 py-0.5 rounded-full font-semibold ${isRight ? 'bg-emerald-500/20 text-emerald-300' : isSkip ? 'bg-slate-700 text-slate-300' : 'bg-rose-500/20 text-rose-300'}">${isRight ? d.right : isSkip ? d.skipped : d.wrong}</span>
+              </div>
+            </div>
+            <div class="text-sm font-semibold text-white">${state.lang === 'hi' ? q.qHi : q.qEn}</div>
+            <div class="text-xs space-y-1">
+              <div class="text-slate-300">${d.yourChoice}: <strong>${isSkip ? d.none : `(${labels[ans]}) ${opts[ans]}`}</strong></div>
+              <div class="text-emerald-300">${d.correctAns}: <strong>(${labels[q.correct]}) ${opts[q.correct]}</strong></div>
+              <div class="text-slate-300/95 leading-relaxed pt-1 border-t border-slate-800">${state.lang === 'hi' ? q.expHi : q.expEn}</div>
+            </div>
+            <button data-jump="${idx}" type="button" class="text-xs text-indigo-300 hover:underline font-medium">${d.jumpToQ}</button>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('[data-jump]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.currentIndex = Number(btn.dataset.jump);
+          saveState();
+          switchView('test');
+        });
+      });
+    }
+
+    // =========================================================================
+    // Cumulative Analytics, Silly Mistakes, Time-Killers & JSON Backup
+    // =========================================================================
+    function buildImprovementTips(entries, overallAcc, avgTime, sillyCount, timeKillerCount) {
+      const hi = state.lang === 'hi';
+      const tips = [];
+      const weakTopics = entries.filter((t) => t.acc < 45 || t.skipRate >= 0.4).sort((a, b) => a.acc - b.acc);
+      const slowTopics = entries.filter((t) => t.avgT > 35).sort((a, b) => b.avgT - a.avgT);
+
+      if (weakTopics.length) {
+        const names = weakTopics.slice(0, 2).map((t) => getTopicLabel(t.topic)).join(', ');
+        tips.push(
+          hi
+            ? `<strong>कमज़ोर विषय (${names}):</strong> 1-क्लिक रिमेडियल सेट से इन टॉपिक्स के प्रश्न दोहराएं और तथ्य नोटबुक में लिखें।`
+            : `<strong>Weak Topics (${names}):</strong> Run a 1-click Remedial Set on these topics and log the factual notes.`
+        );
+      }
+      if (sillyCount > 0) {
+        tips.push(
+          hi
+            ? `<strong>सिल्ली मिस्टेक (${sillyCount}):</strong> तेज़-गलत प्रश्नों में विकल्पों के अंतर (जैसे 69वाँ vs 70वाँ संशोधन) को ध्यान से पढ़ें।`
+            : `<strong>Silly Mistakes (${sillyCount}):</strong> Slow down on fast-answered questions to catch close distractor traps.`
+        );
+      }
+      if (timeKillerCount > 0 || slowTopics.length) {
+        tips.push(
+          hi
+            ? `<strong>टाइम-किलर (${timeKillerCount}):</strong> 35s से अधिक रुकने पर रिव्यू मार्क करें ताकि आसान प्रश्न न छूटें।`
+            : `<strong>Time-Killers (${timeKillerCount}):</strong> Mark questions past 35s for review and return in Round 2.`
+        );
+      }
+      if (!tips.length) {
+        tips.push(
+          hi
+            ? `<strong>संतुलित प्रदर्शन (औसत ${avgTime}s/प्रश्न, ${overallAcc}% सटीकता):</strong> मिश्रित 25–30 प्रश्न टाइमर सेट जारी रखें।`
+            : `<strong>Balanced Pace (${avgTime}s/Q, ${overallAcc}% acc):</strong> Continue with mixed 25–30 question timed sets.`
+        );
+      }
+      return tips;
+    }
+
+    function renderAnalytics() {
+      const d = UI[state.lang];
+      document.getElementById('statTotalTests').textContent = historyList.length;
+
+      if (!historyList.length) {
+        document.getElementById('statOverallAcc').textContent = '0%';
+        document.getElementById('statAvgTime').textContent = '0s';
+        document.getElementById('statSillyMistakes').textContent = '0';
+        document.getElementById('statTimeKillers').textContent = '0';
+        document.getElementById('patternInsightsBox').innerHTML = '';
+        document.getElementById('improvementTipsBox').innerHTML = `<div class="text-xs sm:text-sm text-slate-300">${d.noHistory}</div>`;
+        document.getElementById('topicBreakdownList').innerHTML = '';
+        document.getElementById('historyList').innerHTML = '';
+        return;
+      }
+
+      let allRight = 0, allAttempted = 0, allTime = 0, allQ = 0, sillyCount = 0, timeKillerCount = 0;
+      const tMap = {};
+      historyList.forEach((h) => {
+        (h.records || []).forEach((r) => {
+          allQ++;
+          const tSec = r.timeSpent || 0;
+          allTime += tSec;
+          if (r.status !== 'skipped') allAttempted++;
+          if (r.status === 'right') {
+            allRight++;
+            if (tSec > 35) timeKillerCount++;
+          } else if (r.status === 'wrong' && tSec <= 15) {
+            sillyCount++;
+          }
+          if (!tMap[r.topic]) tMap[r.topic] = { total: 0, right: 0, wrong: 0, skipped: 0, time: 0 };
+          tMap[r.topic].total++;
+          tMap[r.topic].time += tSec;
+          tMap[r.topic][r.status]++;
+        });
+      });
+
+      const overallAcc = allAttempted ? Math.round((allRight / allAttempted) * 100) : 0;
+      const avgTime = allQ ? Math.round(allTime / allQ) : 0;
+      document.getElementById('statOverallAcc').textContent = `${overallAcc}%`;
+      document.getElementById('statAvgTime').textContent = `${avgTime}s`;
+      document.getElementById('statSillyMistakes').textContent = sillyCount;
+      document.getElementById('statTimeKillers').textContent = timeKillerCount;
+
+      const entries = Object.entries(tMap).map(([topic, s]) => {
+        const att = s.right + s.wrong;
+        const acc = att ? Math.round((s.right / att) * 100) : 0;
+        const skipRate = s.total ? s.skipped / s.total : 0;
+        const avgT = s.total ? Math.round(s.time / s.total) : 0;
+        return { topic, ...s, acc, skipRate, avgT };
+      });
+
+      const weakest = [...entries].sort((a, b) => a.acc - b.acc)[0];
+      const strongest = [...entries].sort((a, b) => b.acc - a.acc)[0];
+      const slowest = [...entries].sort((a, b) => b.avgT - a.avgT)[0];
+
+      document.getElementById('patternInsightsBox').innerHTML = `
+        <div class="rounded-xl bg-rose-950/35 border border-rose-500/30 p-3 text-xs">
+          <div class="text-rose-300 font-semibold">${state.lang === 'hi' ? 'सबसे कमज़ोर टॉपिक' : 'Weakest Topic'}</div>
+          <div class="text-white font-bold mt-1">${weakest ? getTopicLabel(weakest.topic) : '—'}</div>
+          <div class="text-slate-300 mt-0.5">${weakest ? `${weakest.acc}% • ${weakest.wrong} ${d.wrong}` : ''}</div>
+        </div>
+        <div class="rounded-xl bg-emerald-950/35 border border-emerald-500/30 p-3 text-xs">
+          <div class="text-emerald-300 font-semibold">${state.lang === 'hi' ? 'सबसे मज़बूत टॉपिक' : 'Strongest Topic'}</div>
+          <div class="text-white font-bold mt-1">${strongest ? getTopicLabel(strongest.topic) : '—'}</div>
+          <div class="text-slate-300 mt-0.5">${strongest ? `${strongest.acc}% • ${strongest.right} ${d.right}` : ''}</div>
+        </div>
+        <div class="rounded-xl bg-amber-950/35 border border-amber-500/30 p-3 text-xs">
+          <div class="text-amber-300 font-semibold">${state.lang === 'hi' ? 'सर्वाधिक समय लेने वाला टॉपिक' : 'Slowest Topic'}</div>
+          <div class="text-white font-bold mt-1">${slowest ? getTopicLabel(slowest.topic) : '—'}</div>
+          <div class="text-slate-300 mt-0.5">${slowest ? `${slowest.avgT}s / Q` : ''}</div>
+        </div>
+      `;
+
+      const tips = buildImprovementTips(entries, overallAcc, avgTime, sillyCount, timeKillerCount);
+      document.getElementById('improvementTipsBox').innerHTML = `
+        <div class="text-xs font-bold text-indigo-300 mb-2">${d.improveHeading}</div>
+        <ul class="space-y-1.5 text-xs text-slate-200 list-disc pl-4">
+          ${tips.map((tip) => `<li>${tip}</li>`).join('')}
+        </ul>
+      `;
+
+      document.getElementById('topicBreakdownList').innerHTML = entries.sort((a, b) => a.acc - b.acc).map((t) => {
+        let badge = { label: d.strong, cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
+        if (t.acc < 45 || t.skipRate >= 0.4) badge = { label: d.weak, cls: 'bg-rose-500/15 text-rose-300 border-rose-500/30' };
+        else if (t.acc < 75) badge = { label: d.average, cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' };
+        return `
+          <div class="rounded-xl bg-studio-bg border border-studio-border p-3 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs sm:text-sm font-semibold text-white">${getTopicLabel(t.topic)}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full border font-semibold ${badge.cls}">${badge.label}</span>
+            </div>
+            <div class="text-xs text-slate-300">
+              ${state.lang === 'hi' ? 'सटीकता' : 'Accuracy'}: <strong class="text-white">${t.acc}%</strong> •
+              ${d.right}: <strong class="text-emerald-400">${t.right}</strong> •
+              ${d.wrong}: <strong class="text-rose-400">${t.wrong}</strong> •
+              ${d.skipped}: <strong class="text-slate-200">${t.skipped}</strong> •
+              ${d.lblAvgTime}: <strong class="text-amber-300">${t.avgT}s</strong>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('historyList').innerHTML = [...historyList].reverse().map((h) => `
+        <div class="rounded-xl bg-studio-bg border border-studio-border p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <div class="font-semibold text-white">${h.exam} (${h.stage})</div>
+            <div class="text-slate-400">${h.date}</div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-emerald-400">${d.right}: ${h.right}</span>
+            <span class="text-rose-400">${d.wrong}: ${h.wrong}</span>
+            <span class="font-bold text-indigo-300">${d.lblNet}: ${Number(h.net).toFixed(2)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // Timer Controls & Event Listeners
+    // =========================================================================
+    function updateTimerButtonUI() {
+      const btn = document.getElementById('timerToggleBtn');
+      const pill = document.getElementById('timerPill');
+      if (!btn || !pill) return;
+      const d = UI[state.lang];
+      btn.textContent = state.timerPaused ? '▶' : '⏸';
+      btn.title = state.timerPaused ? d.timerPaused : d.timerRunning;
+      pill.className = state.timerPaused
+        ? 'px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-600 text-xs font-mono font-bold text-slate-300'
+        : 'px-2.5 py-1.5 rounded-xl bg-studio-card border border-studio-border text-xs font-mono font-bold text-amber-300';
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      const pill = document.getElementById('timerPill');
+      const tick = () => {
+        const mins = String(Math.floor(state.secondsLeft / 60)).padStart(2, '0');
+        const secs = String(state.secondsLeft % 60).padStart(2, '0');
+        pill.textContent = `${mins}:${secs}`;
+        if (!state.submitted && !state.timerPaused && state.activeView === 'test' && state.secondsLeft > 0) {
+          state.secondsLeft--;
+          const q = state.questions[state.currentIndex];
+          if (q) {
+            const liveElapsed = (state.questionTimes[q.id] || 0) + Math.max(0, Math.round((Date.now() - qStartMs) / 1000));
+            const liveBadge = document.getElementById('qTimeLiveBadge');
+            if (liveBadge) liveBadge.textContent = `${liveElapsed}s`;
+          }
+          if (state.secondsLeft % 15 === 0) saveState();
+        }
+      };
+      tick();
+      timerInterval = setInterval(tick, 1000);
+    }
+
+    document.getElementById('toastClose').addEventListener('click', () => document.getElementById('toastBanner').classList.add('hidden'));
+
+    document.getElementById('timerToggleBtn').addEventListener('click', () => {
+      flushTime();
+      state.timerPaused = !state.timerPaused;
+      qStartMs = Date.now();
+      saveState();
+      updateTimerButtonUI();
+      showToast(state.timerPaused ? UI[state.lang].timerPaused : UI[state.lang].timerRunning, 'info');
+    });
+
+    document.getElementById('langToggleBtn').addEventListener('click', () => {
+      flushTime();
+      state.lang = state.lang === 'hi' ? 'en' : 'hi';
+      saveState();
+      applyLanguage();
+    });
+
+    document.getElementById('examSelect').addEventListener('change', (e) => {
+      state.settings.exam = e.target.value;
+      renderStageOptions();
+      saveState();
+      applyLanguage();
+    });
+    document.getElementById('stageSelect').addEventListener('change', (e) => {
+      state.settings.stage = e.target.value;
+      saveState();
+      applyLanguage();
+    });
+    document.getElementById('examDateInput').addEventListener('change', (e) => {
+      state.settings.examDate = e.target.value;
+      saveState();
+      renderDateAnalyzer();
+    });
+
+    document.getElementById('startNewTestBtn').addEventListener('click', startNewTest);
+    document.getElementById('remedialSetupBtn').addEventListener('click', startRemedialSet);
+    document.getElementById('remedialAnalyticsBtn').addEventListener('click', startRemedialSet);
+    document.getElementById('resumeTestBtn').addEventListener('click', () => switchView('test'));
+
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      flushTime();
+      state.currentIndex = (state.currentIndex - 1 + state.questions.length) % state.questions.length;
+      qStartMs = Date.now();
+      saveState();
+      renderTest();
+    });
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      flushTime();
+      state.currentIndex = (state.currentIndex + 1) % state.questions.length;
+      qStartMs = Date.now();
+      saveState();
+      renderTest();
+    });
+    document.getElementById('reviewBtn').addEventListener('click', () => {
+      const q = state.questions[state.currentIndex];
+      state.reviewed[q.id] = !state.reviewed[q.id];
+      saveState();
+      renderTest();
+    });
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      const q = state.questions[state.currentIndex];
+      delete state.answers[q.id];
+      saveState();
+      renderTest();
+    });
+
+    document.getElementById('submitBtn').addEventListener('click', () => {
+      if (state.submitted) {
+        switchView('review');
+        return;
+      }
+      flushTime();
+      state.submitted = true;
+      const { right, wrong, left, net } = computeScore();
+      const totalTime = state.questions.reduce((acc, q) => acc + (state.questionTimes[q.id] || 0), 0);
+
+      historyList.push({
+        exam: state.settings.exam,
+        stage: state.settings.stage,
+        date: new Date().toLocaleString(state.lang === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+        right, wrong, left, net, totalTime,
+        records: state.questions.map((q) => {
+          const ans = state.answers[q.id];
+          const status = ans === undefined || ans === null ? 'skipped' : ans === q.correct ? 'right' : 'wrong';
+          return { topic: q.topic, status, timeSpent: state.questionTimes[q.id] || 0 };
+        })
+      });
+      saveHistory();
+      saveState();
+      renderTest();
+      switchView('review');
+      showToast(state.lang === 'hi' ? `सबमिट सफल! नेट स्कोर: ${net.toFixed(2)}` : `Submitted! Net Score: ${net.toFixed(2)}`, 'success');
+    });
+
+    document.getElementById('sampleHistoryBtn').addEventListener('click', () => {
+      const samples = [
+        {
+          exam: 'RRB NTPC Graduate',
+          stage: 'CBT-1',
+          date: '15 Dec 2026, 09:30 AM',
+          right: 14, wrong: 4, left: 2, net: 12.67, totalTime: 480,
+          records: [
+            { topic: 'Polity/Constitution', status: 'wrong', timeSpent: 11 },
+            { topic: 'Polity/Constitution', status: 'right', timeSpent: 42 },
+            { topic: 'Current Affairs 2026', status: 'wrong', timeSpent: 12 },
+            { topic: 'Economics', status: 'skipped', timeSpent: 28 },
+            { topic: 'Physics', status: 'right', timeSpent: 22 },
+            { topic: 'Geography', status: 'right', timeSpent: 19 }
+          ]
+        },
+        {
+          exam: 'SSC CGL',
+          stage: 'Tier-1',
+          date: '18 Dec 2026, 05:15 PM',
+          right: 16, wrong: 3, left: 1, net: 14.5, totalTime: 440,
+          records: [
+            { topic: 'Polity/Constitution', status: 'right', timeSpent: 24 },
+            { topic: 'Current Affairs 2026', status: 'wrong', timeSpent: 10 },
+            { topic: 'History', status: 'right', timeSpent: 18 },
+            { topic: 'Biology', status: 'right', timeSpent: 16 },
+            { topic: 'Maths (Basic)', status: 'right', timeSpent: 48 }
+          ]
+        }
+      ];
+      historyList = [...historyList, ...samples];
+      saveHistory();
+      renderAnalytics();
+      showToast(state.lang === 'hi' ? 'नमूना इतिहास जोड़ा गया।' : 'Sample history loaded.', 'success');
+    });
+
+    document.getElementById('exportBackupBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), historyList }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `gemini-exam-studio-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(state.lang === 'hi' ? 'JSON बैकअप डाउनलोड हो गया!' : 'JSON backup downloaded!', 'success');
+    });
+
+    document.getElementById('importBackupInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          const incoming = Array.isArray(parsed) ? parsed : parsed.historyList;
+          if (!Array.isArray(incoming)) throw new Error('Invalid');
+          historyList = [...historyList, ...incoming];
+          saveHistory();
+          renderAnalytics();
+          showToast(state.lang === 'hi' ? 'बैकअप मर्ज होकर इम्पोर्ट हो गया!' : 'Backup merged & imported!', 'success');
+        } catch {
+          showToast(state.lang === 'hi' ? 'अमान्य JSON फ़ाइल।' : 'Invalid JSON backup file.', 'warn');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      historyList = [];
+      saveHistory();
+      renderAnalytics();
+      showToast(state.lang === 'hi' ? 'इतिहास साफ़ कर दिया गया।' : 'History cleared.', 'warn');
+    });
+
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchView(btn.dataset.nav));
+    });
+
+    // Boot
+    document.getElementById('examSelect').value = state.settings.exam;
+    document.getElementById('modeSelect').value = state.settings.mode;
+    document.getElementById('countSelect').value = String(state.settings.count);
+    document.getElementById('timerSelect').value = String(state.settings.timerMin);
+    document.getElementById('examDateInput').value = state.settings.examDate;
+    renderStageOptions();
+    applyLanguage();
+    switchView(state.activeView || 'setup');
+    startTimer();
+  </script>
+</body>
+</html>
